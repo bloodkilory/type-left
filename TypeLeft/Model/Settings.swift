@@ -145,6 +145,12 @@ nonisolated enum HeadMaterial: String, CaseIterable, Identifiable, Codable, Send
     case brass
     case bamboo
     case moonwhite
+    // 下面几种是 EDC 圈里常见的材质
+    case micarta
+    case ultem
+    case zircuti
+    case timascus
+    case superconductor
 
     var id: String { rawValue }
 
@@ -158,8 +164,16 @@ nonisolated enum HeadMaterial: String, CaseIterable, Identifiable, Codable, Send
         case .brass: "黄铜"
         case .bamboo: "竹编"
         case .moonwhite: "月白"
+        case .micarta: "西屋卡塔米"
+        case .ultem: "PEI"
+        case .zircuti: "锆马"
+        case .timascus: "钛马"
+        case .superconductor: "超导"
         }
     }
+
+    /// 半透明的材质，能看到里面穿过去的滑轨。
+    var isTranslucent: Bool { self == .ultem }
 }
 
 /// 挂在滑轨上的小挂饰。

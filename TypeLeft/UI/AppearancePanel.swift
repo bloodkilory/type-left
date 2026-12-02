@@ -13,13 +13,13 @@ struct AppearancePanel: View {
                 .padding(.bottom, 20)
 
             PanelSection(title: "灯头", detail: model.headMaterial.title) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(116), spacing: 8), count: 2), spacing: 6) {
-                    ForEach(HeadMaterial.allCases) { material in
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(76), spacing: 6), count: 3), spacing: 4) {
+                    ForEach(HeadArt.availableMaterials) { material in
                         Tile(isSelected: model.headMaterial == material, name: material.title) {
                             model.headMaterial = material
                         } content: {
-                            ArtImage(image: ArtThumbnails.pill(material), size: CGSize(width: 92, height: 49))
-                                .frame(width: 112)
+                            ArtImage(image: ArtThumbnails.pill(material), size: CGSize(width: 70, height: 37.5))
+                                .frame(width: 72)
                         }
                     }
                 }
@@ -34,7 +34,7 @@ struct AppearancePanel: View {
                                 NoneMark()
                                     .frame(width: 40, height: 64)
                             } else {
-                                ArtImage(image: ArtThumbnails.charm(charm), size: CGSize(width: 28, height: 64))
+                                ArtImage(image: ArtThumbnails.charm(charm), size: CGSize(width: 36, height: 64))
                                     .frame(width: 40, height: 64)
                             }
                         }

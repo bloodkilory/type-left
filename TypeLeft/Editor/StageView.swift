@@ -31,6 +31,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
     var onTextChange: ((String) -> Void)?
     var onKeySound: ((TypeSounds.Kind) -> Void)?
     var onPointerMove: (() -> Void)?
+    var onDropFiles: (([URL]) -> Void)?
 
     var lamp = LampSettings() {
         didSet { if lamp != oldValue { applyLamp() } }
@@ -67,6 +68,14 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
 
     // MARK: 子视图
 
+    private let holder = PaperHolderView()
+    private let curlView = CurlView()
+    private let curlShade = CurlShadeView()
+    private var curlRefreshPending = false
+    private var curlFollowUp: Task<Void, Never>?
+    private var curl = CurlGeometry(bendY: 1, centerX: 0)
+    /// 纸和正文那一层往窗口顶边以外多伸出去的高度，留给卷上去的那一段。
+    private var overhang: CGFloat = 0
     private let backdrop = PaperBackdropView()
     private let scrollView = StageScrollView()
     private let textView: PaperTextView
@@ -76,6 +85,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
 
     private var geometry = Geometry()
     private var headX: CGFloat = 0
+    private var lastStrike: CFTimeInterval = 0
     private var scrollTarget: CGFloat?
     private var scrollLink: CADisplayLink?
 
@@ -110,7 +120,8 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        textView.insertionPointColor = NSColor(srgbRed: 0.72, green: 0.40, blue: 0.08, alpha: 1)
+        // 没有光标：位置由打字头来指，下一个字就打在它顶上那个点对着的地方
+        textView.insertionPointColor = .clear
         textView.selectedTextAttributes = [.backgroundColor: Theme.amber.withAlphaComponent(0.30)]
         // 打字机不替你改字
         textView.isAutomaticQuoteSubstitutionEnabled = false
@@ -127,10 +138,18 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         textView.onKeySound = { [weak self] kind in
             guard let self else { return }
             onKeySound?(kind)
-            if kind != .backspace { carriage.strike() }
-            if kind == .carriageReturn { carriage.swingCharm() }
+            if kind == .key || kind == .space {
+                // 向上顶到字的中间：行底到导字板的间隙，加上大半个字高
+                let travel = CarriageMetrics.capGap + CarriageMetrics.capHeight / 2 + typography.lineHeight * 0.4
+                carriage.strike(travel: travel)
+                lastStrike = CACurrentMediaTime()
+                // 击打的震动传到滑轨上，吊坠跟着轻轻一颤
+                carriage.nudgeCharm(Bool.random() ? 0.34 : -0.34)
+            }
+            if kind == .carriageReturn { carriage.nudgeCharm(1.5) }
         }
         textView.onMouseSettled = { [weak self] in self?.trackCaret(animated: true) }
+        textView.onDropFiles = { [weak self] urls in self?.onDropFiles?(urls) }
 
         scrollView.drawsBackground = false
         // 窗口没有标题栏，别让系统给正文顶部再垫一段
@@ -150,9 +169,18 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         textView.addSubview(titleLabel)
         textView.addSubview(placeholder)
 
-        addSubview(backdrop)
-        addSubview(scrollView)
+        // 纸和正文放在同一层里一起弯；明暗和滑轨在它上面，不跟着弯
+        holder.wantsLayer = true
+        holder.addSubview(backdrop)
+        holder.addSubview(scrollView)
+        addSubview(holder)
+        addSubview(curlView)
+        addSubview(curlShade)
         addSubview(carriage)
+        textView.remapLocation = { [weak self] location in
+            guard let self else { return location }
+            return convert(curl.source(of: convert(location, from: nil)), to: nil)
+        }
 
         let center = NotificationCenter.default
         center.addObserver(
@@ -220,9 +248,21 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
 
     override func layout() {
         super.layout()
-        backdrop.frame = bounds
-        scrollView.frame = bounds
+        // 折弯线放在打字行上方一半的位置：下面几行是平的，再往上开始朝后卷
+        let anchor = (bounds.height * Metrics.anchorRatio).rounded()
+        curl = CurlGeometry(bendY: (anchor * 0.5).rounded(), centerX: bounds.midX)
+        overhang = ceil(curl.overhang) + 24
+        if !Self.curlEnabled {
+            curl = CurlGeometry(bendY: 0, centerX: bounds.midX)
+            overhang = 0
+        }
+        holder.frame = CGRect(x: 0, y: -overhang, width: bounds.width, height: bounds.height + overhang)
+        backdrop.frame = holder.bounds
+        scrollView.frame = holder.bounds
+        curlView.frame = CGRect(x: 0, y: 0, width: bounds.width, height: curl.bendY)
+        curlShade.frame = curlView.frame
         carriage.frame = bounds
+        applyCurl()
         relayout()
     }
 
@@ -247,12 +287,13 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         textView.minSize = NSSize(width: 0, height: g.clipFrame.height)
 
         backdrop.setPaper(x: g.paperX, width: g.paperWidth)
+        let railMinX = max(12, g.paperX - 72)
         carriage.layoutRail(
-            minX: max(12, g.paperX - 72),
+            minX: railMinX,
             maxX: min(bounds.width - 12, g.paperX + g.paperWidth + 72),
             anchorY: g.anchorY,
-            // 挂在纸的左页边里，不碰正文
-            charmX: g.paperX + 30
+            // 挂在左端卡箍右边的杆身上，落在纸的左页边里
+            charmX: max(railMinX + HeadArt.knobSize.width + 18, g.paperX + 30)
         )
         layoutLabels()
         applyLamp()
@@ -277,6 +318,56 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
 
     private func updatePlaceholder() {
         placeholder.isHidden = (textView.textStorage?.length ?? 0) > 0
+    }
+
+    // MARK: 纸的弯曲
+
+    /// 纸的上半截向后卷的效果。`-TLCurl NO` 可以关掉。
+    private static let curlEnabled = UserDefaults.standard.object(forKey: "TLCurl") as? Bool ?? true
+
+    private func applyCurl() {
+        curlView.isHidden = !Self.curlEnabled
+        curlShade.isHidden = !Self.curlEnabled
+        curlShade.update(curl: curl, strength: lamp.isOn ? 0.5 : 0.4)
+        setNeedsCurlRefresh()
+    }
+
+    /// 上半截的画面变了（打字、滚动、灯光、选区），弯上去的那一段要重拍。同一轮里只拍一次。
+    private func setNeedsCurlRefresh() {
+        guard Self.curlEnabled else { return }
+        if !curlRefreshPending {
+            curlRefreshPending = true
+            Task { [weak self] in
+                self?.curlRefreshPending = false
+                self?.refreshCurl()
+            }
+        }
+        // 灯光移动有动画，等它停稳了再补拍一次
+        curlFollowUp?.cancel()
+        curlFollowUp = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(340))
+            guard !Task.isCancelled else { return }
+            self?.refreshCurl()
+        }
+    }
+
+    private func refreshCurl() {
+        guard Self.curlEnabled, window != nil, curl.bendY > 1, let layer = holder.layer else { return }
+        holder.displayIfNeeded()
+        let scale = window?.backingScaleFactor ?? 2
+        // 要拍的范围：从卷到最上面的那一行，到折弯线（在纸那一层的坐标里）
+        let sourceTop = overhang - curl.overhang
+        let size = CGSize(width: bounds.width, height: curl.radius * CurlGeometry.maxAngle)
+        let image = Draw.image(size: size, scale: scale) { context in
+            context.translateBy(x: 0, y: -sourceTop)
+            layer.render(in: context)
+        }
+        curlView.update(image: image, curl: curl, flipped: false)
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        applyCurl()
     }
 
     // MARK: 排版与灯光
@@ -304,13 +395,20 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         CGPoint(x: headX, y: geometry.anchorY + CarriageMetrics.lampY)
     }
 
+    /// 灯口在纸那一层里的位置（那一层比窗口顶边高出 `overhang`）。
+    private var backdropLampOrigin: CGPoint {
+        CGPoint(x: lampOrigin.x, y: lampOrigin.y + overhang)
+    }
+
     private func applyLamp() {
         // 范围 100% 时照到灯上方约四成高度，240% 时铺满
         let reach = CGFloat(lamp.range) * 0.42 * lampOrigin.y
         backdrop.setLight(
             isOn: lamp.isOn, level: lamp.level, spread: lamp.spread, reach: reach, paper: look.paper
         )
-        backdrop.setLamp(origin: lampOrigin, duration: 0)
+        backdrop.setLamp(origin: backdropLampOrigin, duration: 0)
+        curlShade.update(curl: curl, strength: lamp.isOn ? 0.5 : 0.4)
+        setNeedsCurlRefresh()
         carriage.setStyle(material: look.material, charm: look.charm, isNight: lamp.isOn)
     }
 
@@ -349,17 +447,20 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
             caretX = lineRect.minX + layoutManager.location(forGlyphAt: glyph).x
         }
 
-        // 导字板对着下一个字要落的位置，不压住刚打出来的字
-        let x = geometry.textX + caretX + CGFloat(typography.size) * 0.8
+        // 打字头对着下一个字的字位正中
+        let x = geometry.textX + caretX + CGFloat(typography.size) * 0.5
         let minX = geometry.paperX + 24
         let maxX = geometry.paperX + geometry.paperWidth - 24
         let newHeadX = min(max(x, minX), maxX)
         // 小步是敲一个字，大步是回车或跳到别处
         let distance = abs(newHeadX - headX)
         let duration: CFTimeInterval = animated ? (distance > 60 ? 0.28 : 0.07) : 0
+        // 刚敲了键：等打字头顶上去、开始回落，再横移到下一格，字才像是它打出来的
+        let justStruck = CACurrentMediaTime() - lastStrike < 0.05
+        let delay = animated && justStruck ? CarriageView.strikeHold : 0
         headX = newHeadX
-        carriage.setHead(x: headX, duration: duration)
-        backdrop.setLamp(origin: lampOrigin, duration: duration)
+        carriage.setHead(x: headX, duration: duration, delay: delay)
+        backdrop.setLamp(origin: backdropLampOrigin, duration: duration, delay: delay)
 
         scroll(to: lineRect.minY, animated: animated)
     }
@@ -418,7 +519,9 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
     private func syncScroll() {
         let offset = scrollView.contentView.bounds.origin.y
         let paperTop = geometry.clipFrame.minY + geometry.topPad - Metrics.paperTopMargin - offset
-        backdrop.setScroll(paperTop: paperTop, offset: offset)
+        backdrop.setScroll(paperTop: paperTop + overhang, offset: offset)
+        setNeedsCurlRefresh()
+        carriage.setScroll(offset)
     }
 
     @objc private func clipBoundsChanged(_ notification: Notification) {
@@ -441,6 +544,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
     }
 
     func textViewDidChangeSelection(_ notification: Notification) {
+        setNeedsCurlRefresh()
         if !textView.hasMarkedText() {
             textView.typingAttributes = typography.attributes()
         }
@@ -472,6 +576,11 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
     private func runDebugAutoType() {
         guard !didStartAutoType else { return }
         let defaults = UserDefaults.standard
+        if defaults.bool(forKey: "TLSlowMo") {
+            // 把灯头和光斑的动画放慢到十几分之一，方便截到击打的中间过程
+            carriage.layer?.speed = 0.07
+            backdrop.layer?.speed = 0.07
+        }
         if defaults.string(forKey: "TLScenario") == "mouse" {
             // 往应用自己的事件队列里投鼠标事件，走和真实鼠标完全相同的路径：
             // 先在某一行拖选一段，再在另一行单击。结果写到 `-TLTimingFile`。

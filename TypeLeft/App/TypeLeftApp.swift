@@ -19,6 +19,10 @@ struct TypeLeftApp: App {
     var body: some Scene {
         Window("Type Left", id: "main") {
             RootView(model: model)
+                .onAppear {
+                    // 从访达“打开方式”或拖到程序坞图标上的文件，由应用代理转过来
+                    appDelegate.openHandler = { [model] urls in model.importTextFiles(urls) }
+                }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1180, height: 800)
@@ -30,7 +34,27 @@ struct TypeLeftApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// 窗口还没出来时收到的文件先存着，等处理函数接上再交过去。
+    private var pendingURLs: [URL] = []
+    var openHandler: (([URL]) -> Void)? {
+        didSet {
+            guard let openHandler, !pendingURLs.isEmpty else { return }
+            let urls = pendingURLs
+            pendingURLs = []
+            openHandler(urls)
+        }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let files = urls.filter(\.isFileURL)
+        if let openHandler {
+            openHandler(files)
+        } else {
+            pendingURLs += files
+        }
+    }
 }
 
 struct AppCommands: Commands {
@@ -42,6 +66,8 @@ struct AppCommands: Commands {
                 .keyboardShortcut("n")
             Button("新建一本书") { model.addBook() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+            Button("打开文本文件…") { model.openTextFiles() }
+                .keyboardShortcut("o")
             Divider()
             Button("导出本章…") { model.exportCurrentChapter() }
             Button("导出全书…") { model.exportCurrentBook() }
@@ -63,7 +89,7 @@ struct AppCommands: Commands {
             Toggle("黑夜模式", isOn: $model.isNight)
                 .keyboardShortcut("l")
             Picker("灯头材质", selection: $model.headMaterial) {
-                ForEach(HeadMaterial.allCases) { item in
+                ForEach(HeadArt.availableMaterials) { item in
                     Text(item.title).tag(item)
                 }
             }

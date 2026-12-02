@@ -499,6 +499,63 @@ final class AppModel {
         return try? JSONDecoder().decode(type, from: data)
     }
 
+    // MARK: 打开外面的 txt
+
+    /// 让用户挑 txt 文件来打开。
+    func openTextFiles() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.plainText, .text]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.message = "选择要打开的文本文件。会导入成一本新书并自动整理排版，原文件不会改动。"
+        guard panel.runModal() == .OK else { return }
+        importTextFiles(panel.urls)
+    }
+
+    /// 把 txt 导入成新书：识别编码、整理排版、按章节标题拆章。原文件不动。
+    func importTextFiles(_ urls: [URL]) {
+        guard !urls.isEmpty, flushSave() else { return }
+        var imported: Book?
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else {
+                errorMessage = "打不开「\(url.lastPathComponent)」。"
+                continue
+            }
+            guard let parsed = TextImporter.importFile(data) else {
+                errorMessage = "认不出「\(url.lastPathComponent)」的文字编码，没有导入。"
+                continue
+            }
+            // 正文开头有书名就用它，没有才用文件名
+            var book = Book(
+                id: UUID(), title: parsed.title ?? url.deletingPathExtension().lastPathComponent,
+                chapters: [], createdAt: Date()
+            )
+            do {
+                for chapter in parsed.chapters {
+                    let meta = ChapterMeta(
+                        id: UUID(), title: chapter.title, count: WordCounter.count(chapter.body), updatedAt: Date()
+                    )
+                    try store.writeChapter(chapter.body, book: book.id, chapter: meta.id)
+                    book.chapters.append(meta)
+                }
+                try store.save(book)
+            } catch {
+                report(error, doing: "导入「\(url.lastPathComponent)」")
+                continue
+            }
+            books.append(book)
+            imported = book
+        }
+        guard let imported else { return }
+        index.bookOrder = books.map(\.id)
+        saveIndex()
+        openBook(imported)
+        // 打开目录，让人看到拆出来的章节
+        isLibraryOpen = true
+    }
+
     // MARK: 导出、Finder
 
     func exportCurrentChapter() {

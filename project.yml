@@ -18,14 +18,23 @@ targets:
     platform: macOS
     sources:
       - path: TypeLeft
+    info:
+      path: TypeLeft/Info.plist
+      properties:
+        CFBundleDisplayName: Type Left
+        LSApplicationCategoryType: public.app-category.productivity
+        # 能从访达“打开方式”或拖到图标上打开 txt；排在候选里，不抢默认打开方式
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: 纯文本
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.plain-text
     settings:
       base:
         PRODUCT_NAME: Type Left
         PRODUCT_MODULE_NAME: TypeLeft
         PRODUCT_BUNDLE_IDENTIFIER: app.typeleft.mac
-        GENERATE_INFOPLIST_FILE: "YES"
-        INFOPLIST_KEY_CFBundleDisplayName: Type Left
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"

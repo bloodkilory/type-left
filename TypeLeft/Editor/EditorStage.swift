@@ -26,6 +26,7 @@ struct EditorStage: NSViewRepresentable {
             model.typingBegan()
         }
         view.onPointerMove = { [model] in model.pointerMoved() }
+        view.onDropFiles = { [model] urls in model.importTextFiles(urls) }
         return view
     }
 

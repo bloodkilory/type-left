@@ -29,6 +29,36 @@ nonisolated enum CarriageMetrics {
     static var lampY: CGFloat { pillTop + 1 }
 }
 
+/// 滑轨一端的滚轮：外层带投影，里层裁成圆角；滚花在里面上下循环移动，明暗盖在上面不动。
+private final class KnobLayers {
+    let container = CALayer()
+    let clip = CALayer()
+    let knurl = CALayer()
+    let shade = CALayer()
+
+    init() {
+        let size = HeadArt.knobSize
+        container.bounds = CGRect(origin: .zero, size: size)
+        container.shadowColor = CGColor(gray: 0, alpha: 1)
+        container.shadowOpacity = 0.55
+        container.shadowRadius = 5
+        container.shadowOffset = .zero
+        container.shadowPath = CGPath(
+            roundedRect: container.bounds, cornerWidth: 3, cornerHeight: 3, transform: nil
+        )
+        clip.frame = container.bounds
+        clip.cornerRadius = 3
+        clip.masksToBounds = true
+        knurl.frame = CGRect(x: 0, y: 0, width: size.width, height: size.height + HeadArt.knobPeriod * 2)
+        shade.frame = container.bounds
+        clip.addSublayer(knurl)
+        clip.addSublayer(shade)
+        container.addSublayer(clip)
+        let still: [String: CAAction] = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull()]
+        for layer in [container, clip, knurl, shade] { layer.actions = still }
+    }
+}
+
 /// 文字上面的那一层：横贯的滑轨和跟着光标走的灯头。不接收鼠标。
 final class CarriageView: NSView {
     private let root = CALayer()
@@ -38,7 +68,15 @@ final class CarriageView: NSView {
     private let pill = CALayer()
     private let strip = CALayer()
     private let leds = [CALayer(), CALayer(), CALayer()]
-    private let charmLayer = CALayer()
+    private let pendantLayer = CALayer()
+    private let bailLayer = CALayer()
+    private let knobs = [KnobLayers(), KnobLayers()]
+
+    // 吊坠的摆动：一个带阻尼的单摆，滚纸、打字、回车都会推它一下
+    private var swingAngle: CGFloat = 0
+    private var swingVelocity: CGFloat = 0
+    private var swingLink: CADisplayLink?
+    private var lastScroll: CGFloat?
 
     private var railRange: ClosedRange<CGFloat> = 0...0
     private var anchorY: CGFloat = 0
@@ -78,9 +116,10 @@ final class CarriageView: NSView {
         head.bounds = CGRect(origin: .zero, size: size)
         head.anchorPoint = .zero
 
+        let tbarSize = HeadArt.tbarCanvas
         tbar.frame = CGRect(
-            x: (size.width - m.capWidth) / 2 - 4, y: m.pad - 2,
-            width: m.capWidth + 8, height: m.tHeight + 8
+            x: (size.width - tbarSize.width) / 2, y: m.pad - HeadArt.tbarTop,
+            width: tbarSize.width, height: tbarSize.height
         )
         pill.frame = CGRect(
             x: 0, y: m.tHeight, width: size.width, height: m.pillHeight + m.pad * 2
@@ -107,16 +146,26 @@ final class CarriageView: NSView {
             head.addSublayer(led)
         }
 
-        // 挂饰的挂点在图的顶边中点，摆动绕着它转
-        charmLayer.bounds = CGRect(origin: .zero, size: HeadArt.charmCanvas)
-        charmLayer.anchorPoint = CGPoint(x: 0.5, y: HeadArt.charmHangOffset / HeadArt.charmCanvas.height)
+        // 套环套在滑轨上不动；吊坠扣在套环底下，绕着扣住的那一点摆
+        bailLayer.bounds = CGRect(origin: .zero, size: HeadArt.bailCanvas)
+        bailLayer.anchorPoint = CGPoint(x: 0.5, y: HeadArt.bailRailY / HeadArt.bailCanvas.height)
+        pendantLayer.bounds = CGRect(origin: .zero, size: HeadArt.pendantCanvas)
+        pendantLayer.anchorPoint = CGPoint(
+            x: HeadArt.pendantLink.x / HeadArt.pendantCanvas.width,
+            y: HeadArt.pendantLink.y / HeadArt.pendantCanvas.height
+        )
 
         root.addSublayer(rail)
-        root.addSublayer(charmLayer)
+        for knob in knobs { root.addSublayer(knob.container) }
+        root.addSublayer(pendantLayer)
+        root.addSublayer(bailLayer)
         root.addSublayer(head)
-        let still: [String: CAAction] = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull()]
+        let still: [String: CAAction] = [
+            "position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "transform": NSNull(),
+        ]
         rail.actions = still
-        charmLayer.actions = still
+        pendantLayer.actions = still
+        bailLayer.actions = still
         tbar.actions = ["contents": NSNull()]
         pill.actions = ["contents": NSNull()]
         applyLEDs(animated: false)
@@ -134,6 +183,11 @@ final class CarriageView: NSView {
         renderIfNeeded()
     }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { stopSwing() }
+    }
+
     // MARK: 对外
 
     /// - Parameter charmX: 挂饰挂在滑轨上的横坐标。
@@ -145,13 +199,38 @@ final class CarriageView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let m = CarriageMetrics.self
+        // 滑轨图的高度随素材而定（实物图的卡箍可能更高），按图的实际高度居中在滑轨中心线上
+        let railImageHeight = (rail.contents as! CGImage?).map { CGFloat($0.height) / max(rail.contentsScale, 1) }
+            ?? m.capHeightOnRail + m.pad * 2
         rail.frame = CGRect(
-            x: minX - m.pad, y: anchorY + m.railCenter - m.capHeightOnRail / 2 - m.pad,
-            width: railRange.upperBound - minX + m.pad * 2, height: m.capHeightOnRail + m.pad * 2
+            x: minX - m.pad, y: anchorY + m.railCenter - railImageHeight / 2,
+            width: railRange.upperBound - minX + m.pad * 2, height: railImageHeight
         )
         head.position = headOrigin()
-        charmLayer.position = CGPoint(x: charmX, y: anchorY + m.railCenter)
+        let railY = anchorY + m.railCenter
+        knobs[0].container.position = CGPoint(x: minX + HeadArt.knobSize.width / 2, y: railY)
+        knobs[1].container.position = CGPoint(x: railRange.upperBound - HeadArt.knobSize.width / 2, y: railY)
+        bailLayer.position = CGPoint(x: charmX, y: railY)
+        pendantLayer.position = CGPoint(x: charmX, y: railY - HeadArt.bailRailY + HeadArt.bailLinkY)
         CATransaction.commit()
+    }
+
+    /// 纸滚到了哪里。两端的滚轮跟着转，吊坠被带得晃起来。
+    func setScroll(_ offset: CGFloat) {
+        let delta = offset - (lastScroll ?? offset)
+        lastScroll = offset
+        let period = HeadArt.knobPeriod
+        var shift = (offset * 0.5).truncatingRemainder(dividingBy: period)
+        if shift < 0 { shift += period }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for knob in knobs {
+            // 纸往上走，滚轮朝人的这一面也往上走
+            knob.knurl.frame.origin.y = -shift
+        }
+        CATransaction.commit()
+        // 换章节时会一下子跳很远，那不算滚动
+        if abs(delta) > 0.01, abs(delta) < 240 { nudgeCharm(delta * 0.045) }
     }
 
     /// 换材质、挂饰，或者切换白天 / 黑夜。
@@ -162,29 +241,58 @@ final class CarriageView: NSView {
         renderIfNeeded()
     }
 
-    /// 回车时挂饰晃几下。
-    func swingCharm() {
-        guard charm != .none else { return }
-        let swing = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-        swing.values = [0, 0.16, -0.11, 0.07, -0.04, 0.02, 0]
-        swing.keyTimes = [0, 0.14, 0.34, 0.52, 0.7, 0.86, 1]
-        swing.duration = 1.5
-        swing.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 6)
-        charmLayer.add(swing, forKey: "swing")
+    /// 推吊坠一下（给它一个角速度，弧度每秒）。之后它自己按单摆晃，慢慢停下来。
+    func nudgeCharm(_ impulse: CGFloat) {
+        guard charm != .none, window != nil else { return }
+        swingVelocity = min(max(swingVelocity + impulse, -3.6), 3.6)
+        if swingLink == nil {
+            let link = displayLink(target: self, selector: #selector(stepSwing(_:)))
+            link.add(to: .main, forMode: .common)
+            swingLink = link
+        }
+    }
+
+    @objc private func stepSwing(_ link: CADisplayLink) {
+        let dt = CGFloat(min(max(link.targetTimestamp - link.timestamp, 1.0 / 240), 1.0 / 30))
+        // 固有频率约 1.3 Hz，阻尼让它晃四五下停住
+        swingVelocity += (-66 * swingAngle - 1.5 * swingVelocity) * dt
+        swingAngle = min(max(swingAngle + swingVelocity * dt, -0.6), 0.6)
+        if abs(swingAngle) < 0.002, abs(swingVelocity) < 0.02 {
+            swingAngle = 0
+            stopSwing()
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        pendantLayer.setAffineTransform(CGAffineTransform(rotationAngle: swingAngle))
+        CATransaction.commit()
+    }
+
+    private func stopSwing() {
+        swingVelocity = 0
+        swingLink?.invalidate()
+        swingLink = nil
     }
 
     /// 把灯头移到光标的横坐标。`duration` 为 0 时不做动画。
-    func setHead(x: CGFloat, duration: CFTimeInterval) {
+    /// - Parameter delay: 先等这么久再动。打字时要等打字头击打完、落回去，才横移到下一格。
+    func setHead(x: CGFloat, duration: CFTimeInterval, delay: CFTimeInterval = 0) {
+        let from = head.presentation()?.position ?? head.position
         headX = x
+        let to = headOrigin()
         CATransaction.begin()
-        if duration > 0 {
-            CATransaction.setAnimationDuration(duration)
-            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-        } else {
-            CATransaction.setDisableActions(true)
-        }
-        head.position = headOrigin()
+        CATransaction.setDisableActions(true)
+        head.position = to
         CATransaction.commit()
+        head.removeAnimation(forKey: "move")
+        guard duration > 0 else { return }
+        let move = CABasicAnimation(keyPath: "position")
+        move.fromValue = NSValue(point: from)
+        move.toValue = NSValue(point: to)
+        move.duration = duration
+        move.beginTime = head.convertTime(CACurrentMediaTime(), from: nil) + delay
+        move.fillMode = .backwards
+        move.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        head.add(move, forKey: "move")
     }
 
     func setLEDs(_ newState: LEDState) {
@@ -194,13 +302,23 @@ final class CarriageView: NSView {
     }
 
     /// 敲键时导字板轻轻弹一下。
-    func strike() {
-        let bump = CABasicAnimation(keyPath: "transform.translation.y")
-        bump.fromValue = -2.5
-        bump.toValue = 0
-        bump.duration = 0.1
-        bump.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        tbar.add(bump, forKey: "strike")
+    /// 击打用的时间：抬起、停一下、落回。横移要等到开始回落之后。
+    static let strikeDuration: CFTimeInterval = 0.17
+    static let strikeHold: CFTimeInterval = 0.075
+
+    /// 敲一个字：打字头整根向上顶到字位上，盖住那个字，再落回来。
+    /// - Parameter travel: 向上的行程，要够到字的中心。
+    func strike(travel: CGFloat) {
+        let hit = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        hit.values = [0, -travel, -travel, 0]
+        hit.keyTimes = [0, 0.26, 0.42, 1]
+        hit.timingFunctions = [
+            CAMediaTimingFunction(name: .easeOut),
+            CAMediaTimingFunction(name: .linear),
+            CAMediaTimingFunction(controlPoints: 0.3, 0, 0.5, 1),
+        ]
+        hit.duration = Self.strikeDuration
+        tbar.add(hit, forKey: "strike")
     }
 
     // MARK: 内部
@@ -266,13 +384,24 @@ final class CarriageView: NSView {
             rail.contents = HeadArt.rail(width: next.railWidth, night: next.isNight, scale: scale)
             rail.contentsScale = scale
         }
-        if scale != old.scale || next.charm != old.charm {
-            charmLayer.contents = HeadArt.charm(next.charm, scale: scale)
-            charmLayer.contentsScale = scale
+        if scale != old.scale || next.charm != old.charm || next.isNight != old.isNight {
+            pendantLayer.contents = HeadArt.charm(next.charm, night: next.isNight, scale: scale)
+            pendantLayer.contentsScale = scale
         }
-        charmLayer.isHidden = next.charm == .none
-        // 黑夜里挂饰不在灯光下，只剩一个暗影
-        charmLayer.opacity = next.isNight ? 0.42 : 1
+        if scale != old.scale || next.isNight != old.isNight {
+            bailLayer.contents = HeadArt.bail(night: next.isNight, scale: scale)
+            bailLayer.contentsScale = scale
+            let knurl = HeadArt.knobKnurl(night: next.isNight, scale: scale)
+            let shade = HeadArt.knobShade(night: next.isNight, scale: scale)
+            for knob in knobs {
+                knob.knurl.contents = knurl
+                knob.knurl.contentsScale = scale
+                knob.shade.contents = shade
+                knob.shade.contentsScale = scale
+            }
+        }
+        pendantLayer.isHidden = next.charm == .none
+        bailLayer.isHidden = next.charm == .none
         CATransaction.commit()
     }
 }

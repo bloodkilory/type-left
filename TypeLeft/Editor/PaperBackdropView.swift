@@ -1,11 +1,14 @@
 import AppKit
+import ImageIO
 import QuartzCore
 
 /// 文字下面的那一层：桌面、纸、灯光、纸的颗粒。
 /// 纸的上沿和颗粒跟着正文滚动，灯光固定在灯头的位置。
 final class PaperBackdropView: NSView {
-    static let cornerRadius: CGFloat = 44
-    private static let grainSize: CGFloat = 220
+    /// 纸是直角的，只留一点点圆，免得尖得发硬。
+    static let cornerRadius: CGFloat = 5
+    /// 纸面细节贴图平铺一格的边长（点）。有实物贴图时按贴图的尺寸来。
+    private var grainSize: CGFloat = 220
     private static let glowBelow: CGFloat = 40
 
     private let root = CALayer()
@@ -119,17 +122,24 @@ final class PaperBackdropView: NSView {
     }
 
     /// 把光斑移到灯口的位置。`duration` 为 0 时不做动画。
-    func setLamp(origin: CGPoint, duration: CFTimeInterval) {
+    func setLamp(origin: CGPoint, duration: CFTimeInterval, delay: CFTimeInterval = 0) {
+        let from = cone.presentation()?.position ?? cone.position
         lampOrigin = origin
         CATransaction.begin()
-        if duration > 0 {
-            CATransaction.setAnimationDuration(duration)
-            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-        } else {
-            CATransaction.setDisableActions(true)
-        }
+        CATransaction.setDisableActions(true)
         cone.frame = coneFrame()
         CATransaction.commit()
+        cone.removeAnimation(forKey: "move")
+        guard duration > 0 else { return }
+        // 和灯头同步：同样的时长、同样的延迟
+        let move = CABasicAnimation(keyPath: "position")
+        move.fromValue = NSValue(point: from)
+        move.toValue = NSValue(point: cone.position)
+        move.duration = duration
+        move.beginTime = cone.convertTime(CACurrentMediaTime(), from: nil) + delay
+        move.fillMode = .backwards
+        move.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        cone.add(move, forKey: "move")
     }
 
     // MARK: 内部
@@ -153,7 +163,7 @@ final class PaperBackdropView: NSView {
     }
 
     private func updateScrolling() {
-        let size = Self.grainSize
+        let size = grainSize
         // 颗粒层比视口高出一格，按滚动量取模平移，看起来就是连续的一张纸
         let shift = scrollOffset.truncatingRemainder(dividingBy: size)
         grain.frame = CGRect(
@@ -198,8 +208,19 @@ final class PaperBackdropView: NSView {
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         guard scale != grainScale else { return }
         grainScale = scale
-        guard let tile = LightRenderer.grainTile(points: Self.grainSize, scale: scale) else { return }
-        let image = NSImage(cgImage: tile, size: NSSize(width: Self.grainSize, height: Self.grainSize))
+        // 优先用实物纸张的明暗细节（Tools/prepare_paper.swift 处理出来的），没有就用程序生成的噪点
+        let tile: CGImage
+        if let url = Bundle.main.url(forResource: "paper_grain", withExtension: "png"),
+           let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+           let photo = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+            tile = photo
+            grainSize = CGFloat(photo.width) / 2
+        } else if let generated = LightRenderer.grainTile(points: grainSize, scale: scale) {
+            tile = generated
+        } else {
+            return
+        }
+        let image = NSImage(cgImage: tile, size: NSSize(width: grainSize, height: grainSize))
         grain.contentsScale = scale
         grain.backgroundColor = NSColor(patternImage: image).cgColor
     }

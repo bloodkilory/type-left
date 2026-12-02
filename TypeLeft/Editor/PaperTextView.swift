@@ -5,9 +5,52 @@ import AppKit
 final class PaperTextView: NSTextView {
     var onKeySound: ((TypeSounds.Kind) -> Void)?
     var onMouseSettled: (() -> Void)?
+    /// 有文本文件被拖进来。
+    var onDropFiles: (([URL]) -> Void)?
     private(set) var isTrackingMouse = false
 
+    // MARK: 拖入文件
+
+    private func droppedTextFiles(_ sender: NSDraggingInfo) -> [URL] {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [
+            .urlReadingFileURLsOnly: true,
+            .urlReadingContentsConformToTypes: ["public.plain-text", "public.text"],
+        ]
+        return sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
+    }
+
+    override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+        super.acceptableDragTypes + [.fileURL]
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        droppedTextFiles(sender).isEmpty ? super.draggingEntered(sender) : .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        droppedTextFiles(sender).isEmpty ? super.draggingUpdated(sender) : .copy
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let files = droppedTextFiles(sender)
+        guard !files.isEmpty else { return super.performDragOperation(sender) }
+        onDropFiles?(files)
+        return true
+    }
+
     override class var isCompatibleWithResponsiveScrolling: Bool { false }
+
+    // MARK: 不显示光标
+
+    override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {}
+
+    override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        // 新系统里光标是一个单独的小视图
+        if let indicator = subview as? NSTextInsertionIndicator {
+            indicator.displayMode = .hidden
+        }
+    }
 
     override func keyDown(with event: NSEvent) {
         if let kind = Self.soundKind(for: event, composing: hasMarkedText()) {
@@ -16,7 +59,19 @@ final class PaperTextView: NSTextView {
         super.keyDown(with: event)
     }
 
+    /// 纸的上半截是弯过去显示的：鼠标点在那里时，把位置换算回没弯之前的地方（窗口坐标）。
+    var remapLocation: ((NSPoint) -> NSPoint)?
+
     override func mouseDown(with event: NSEvent) {
+        var event = event
+        if let target = remapLocation?(event.locationInWindow), target != event.locationInWindow,
+           let moved = NSEvent.mouseEvent(
+            with: event.type, location: target, modifierFlags: event.modifierFlags,
+            timestamp: event.timestamp, windowNumber: event.windowNumber, context: nil,
+            eventNumber: event.eventNumber, clickCount: event.clickCount, pressure: event.pressure
+           ) {
+            event = moved
+        }
         // super 里是一个拖选循环，松开鼠标才返回
         isTrackingMouse = true
         super.mouseDown(with: event)

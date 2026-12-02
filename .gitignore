@@ -3,3 +3,6 @@
 dist/
 xcuserdata/
 .DS_Store
+
+# 放在项目根目录的书稿、测试用文本，不进仓库
+/*.txt

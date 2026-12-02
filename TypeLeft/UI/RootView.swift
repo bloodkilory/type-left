@@ -97,6 +97,9 @@ enum DebugScenario {
             model.isNight = false
         case "panel":
             model.isAppearanceOpen = true
+        case "front":
+            // 把窗口激活到前台，用来核对只有当前窗口才有的东西（光标）
+            NSApp.activate(ignoringOtherApps: true)
         case "wide":
             model.lamp = LampSettings(isOn: true, level: 10, spread: 182, range: 2.4)
         case "narrow":

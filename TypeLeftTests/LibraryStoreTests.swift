@@ -87,3 +87,25 @@ struct LibraryStoreTests {
         #expect(text == "未命名小说\n\n第一章\n\n甲章正文\n\n\n第二章\n\n乙章正文\n")
     }
 }
+
+@MainActor
+struct ImportTests {
+    @Test func 导入txt成为一本新书() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TypeLeftTests-\(UUID().uuidString)", isDirectory: true)
+        let file = root.appendingPathComponent("渡口.txt")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try "第一章 雨夜\n　　雨是后半夜落下来的。\n\n第二章 渡口\n　　船到岸了。".write(to: file, atomically: true, encoding: .utf8)
+
+        let model = AppModel(root: root.appendingPathComponent("library", isDirectory: true))
+        model.importTextFiles([file])
+        let book = try #require(model.currentBook)
+        #expect(book.title == "渡口")
+        #expect(book.chapters.map(\.title) == ["第一章 雨夜", "第二章 渡口"])
+        #expect(book.chapters.map(\.count) == [10, 5])
+        #expect(model.loadedText == "雨是后半夜落下来的。")
+        #expect(model.books.count == 2)
+        // 原文件没有被改动
+        #expect(try String(contentsOf: file, encoding: .utf8).hasPrefix("第一章 雨夜\n　　雨"))
+    }
+}
