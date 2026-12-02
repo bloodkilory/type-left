@@ -25,6 +25,7 @@ struct RootView: View {
         .frame(minWidth: 880, minHeight: 620)
         .background { Theme.desk.color.ignoresSafeArea() }
         .preferredColorScheme(.dark)
+        .task { await ArtThumbnails.warmUp() }
         .alert("出了点问题", isPresented: $model.isShowingError) {
             Button("好") {}
         } message: {
@@ -63,6 +64,13 @@ private struct LibraryOverlay: View {
 private struct AppearanceOverlay: View {
     let model: AppModel
 
+    #if DEBUG
+    /// `-TLSlowPanel YES`：面板放慢到 3 秒滑出，用来逐帧看。
+    static let panelDuration = UserDefaults.standard.bool(forKey: "TLSlowPanel") ? 3.0 : 0.22
+    #else
+    static let panelDuration = 0.22
+    #endif
+
     var body: some View {
         ZStack(alignment: .trailing) {
             if model.isAppearanceOpen {
@@ -72,7 +80,7 @@ private struct AppearanceOverlay: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-        .animation(.easeOut(duration: 0.22), value: model.isAppearanceOpen)
+        .animation(.easeOut(duration: Self.panelDuration), value: model.isAppearanceOpen)
     }
 }
 
@@ -95,8 +103,19 @@ enum DebugScenario {
             model.isLibraryOpen = true
         case "day":
             model.isNight = false
+        case "rename":
+            // 打开着的章节过一会儿改名，看纸上的标题是否跟着变
+            Task {
+                try? await Task.sleep(for: .seconds(1.5))
+                if let id = model.currentChapterID { model.renameChapter(id, to: "第一章 改过的名字") }
+            }
         case "panel":
             model.isAppearanceOpen = true
+        case "panellater":
+            Task {
+                try? await Task.sleep(for: .seconds(2.5))
+                model.isAppearanceOpen = true
+            }
         case "front":
             // 把窗口激活到前台，用来核对只有当前窗口才有的东西（光标）
             NSApp.activate(ignoringOtherApps: true)

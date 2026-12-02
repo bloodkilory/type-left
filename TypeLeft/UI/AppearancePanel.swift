@@ -5,6 +5,11 @@ import SwiftUI
 struct AppearancePanel: View {
     @Bindable var model: AppModel
 
+    /// 可选的灯头材质，三个一行。
+    private static let materialRows: [[HeadMaterial]] = stride(from: 0, to: HeadArt.availableMaterials.count, by: 3).map {
+        Array(HeadArt.availableMaterials[$0..<min($0 + 3, HeadArt.availableMaterials.count)])
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("外观")
@@ -13,13 +18,18 @@ struct AppearancePanel: View {
                 .padding(.bottom, 20)
 
             PanelSection(title: "灯头", detail: model.headMaterial.title) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(76), spacing: 6), count: 3), spacing: 4) {
-                    ForEach(HeadArt.availableMaterials) { material in
-                        Tile(isSelected: model.headMaterial == material, name: material.title) {
-                            model.headMaterial = material
-                        } content: {
-                            ArtImage(image: ArtThumbnails.pill(material), size: CGSize(width: 70, height: 37.5))
-                                .frame(width: 72)
+                // 不用按需加载的网格：它的格子不跟着面板一起滑，会先出现在终点、浮在纸上
+                Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
+                    ForEach(Self.materialRows, id: \.first) { row in
+                        GridRow {
+                            ForEach(row) { material in
+                                Tile(isSelected: model.headMaterial == material, name: material.title) {
+                                    model.headMaterial = material
+                                } content: {
+                                    ArtImage(image: ArtThumbnails.pill(material), size: CGSize(width: 70, height: 37.5))
+                                        .frame(width: 72)
+                                }
+                            }
                         }
                     }
                 }
@@ -165,6 +175,19 @@ private struct NoneMark: View {
 
 /// 面板里用的小图，画一次就留着。
 enum ArtThumbnails {
+    /// 启动后空闲时把所有小图先画好，面板第一次打开就不用现画、滑出来不会卡。每画一张让一下主线程。
+    static func warmUp() async {
+        try? await Task.sleep(for: .seconds(1.5))
+        for material in HeadArt.availableMaterials {
+            _ = pill(material)
+            await Task.yield()
+        }
+        for charm in Charm.allCases where charm != .none {
+            _ = self.charm(charm)
+            await Task.yield()
+        }
+    }
+
     private static var pills: [HeadMaterial: CGImage] = [:]
     private static var charms: [Charm: CGImage] = [:]
 

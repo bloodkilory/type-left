@@ -14,6 +14,8 @@ struct LEDState: Equatable {
 nonisolated enum CarriageMetrics {
     static let capGap: CGFloat = 4          // 行底到 T 形导字板顶
     static let capWidth: CGFloat = 28
+    /// 打字点在横梁中线左边多远。打字点对着插入位置（字与字之间），横梁大半盖在下一个字上。
+    static let dotOffset: CGFloat = 7
     static let capHeight: CGFloat = 7
     static let stemWidth: CGFloat = 7
     static let tHeight: CGFloat = 36        // T 顶到灯头顶

@@ -34,6 +34,7 @@
 		A52FB29092B1514FCD5F9F08 /* ControlBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCE669424E2816AD12A07A48 /* ControlBar.swift */; };
 		AD80C74DA26F4C64E0B3EF53 /* head_ultem.png in Resources */ = {isa = PBXBuildFile; fileRef = CFBF4283A49B506AA0800786 /* head_ultem.png */; };
 		ADB14B6D33D259B778E3AEB8 /* LibraryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6DB19172C14CE8FE72D12BD /* LibraryStoreTests.swift */; };
+		BBB50C2C679E5E9A8F6F4F0C /* FlatTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1699580B43FA89C01067339 /* FlatTextView.swift */; };
 		BD62CF65E21D0C8E538390A9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE2576F1F25EB26A3592DFEE /* Theme.swift */; };
 		BD808A466F7D521CBF2F165D /* head_moonwhite.png in Resources */ = {isa = PBXBuildFile; fileRef = A048B930EBC69CA32E6F5A75 /* head_moonwhite.png */; };
 		C1B81C93BDD9D8E55D23DD2A /* head_timascus.png in Resources */ = {isa = PBXBuildFile; fileRef = AFCACADA798C89F78E94C4E6 /* head_timascus.png */; };
@@ -110,6 +111,7 @@
 		DA2F69A0324B0E5DA117BDA0 /* HeadArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadArt.swift; sourceTree = "<group>"; };
 		E4DF3138C1A13ACE28B68BF3 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		EE2576F1F25EB26A3592DFEE /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		F1699580B43FA89C01067339 /* FlatTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlatTextView.swift; sourceTree = "<group>"; };
 		F1984BD67D50F575A1013AFB /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -146,6 +148,7 @@
 				635ECDC3FE2DA4A17BD19257 /* CarriageView.swift */,
 				4A63F6241B89135C56D93F7F /* Drawing.swift */,
 				14EBCBD40A16550D03F8972F /* EditorStage.swift */,
+				F1699580B43FA89C01067339 /* FlatTextView.swift */,
 				DA2F69A0324B0E5DA117BDA0 /* HeadArt.swift */,
 				C54A174DC7B8892580BBA273 /* PaperBackdropView.swift */,
 				9F0A7CEBC169622FFDE64AF8 /* PaperCurl.swift */,
@@ -367,6 +370,7 @@
 				A52FB29092B1514FCD5F9F08 /* ControlBar.swift in Sources */,
 				EC9A912B5D9644B66506809B /* Drawing.swift in Sources */,
 				1BF36F6C92189E446D5A1AD6 /* EditorStage.swift in Sources */,
+				BBB50C2C679E5E9A8F6F4F0C /* FlatTextView.swift in Sources */,
 				4D30D0F064D5CF4955FC3BA8 /* HeadArt.swift in Sources */,
 				0F09BBAB7969110076364575 /* Library.swift in Sources */,
 				E7524A0666A322703B2F2625 /* LibraryPanel.swift in Sources */,
@@ -452,7 +456,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = app.typeleft.mac.tests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Type Left.app/Contents/MacOS/Type Left";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Type Left Debug.app/Contents/MacOS/Type Left Debug";
 			};
 			name = Debug;
 		};
@@ -620,9 +624,9 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.typeleft.mac;
+				PRODUCT_BUNDLE_IDENTIFIER = app.typeleft.mac.debug;
 				PRODUCT_MODULE_NAME = TypeLeft;
-				PRODUCT_NAME = "Type Left";
+				PRODUCT_NAME = "Type Left Debug";
 				SDKROOT = macosx;
 			};
 			name = Debug;

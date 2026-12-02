@@ -53,6 +53,12 @@ final class PaperTextView: NSTextView {
     }
 
     override func keyDown(with event: NSEvent) {
+        let keyStart = CACurrentMediaTime()
+        defer {
+            if DebugLog.frames {
+                FileHandle.standardError.write(String(format: "key %.2f ms\n", (CACurrentMediaTime() - keyStart) * 1000).data(using: .utf8)!)
+            }
+        }
         if let kind = Self.soundKind(for: event, composing: hasMarkedText()) {
             onKeySound?(kind)
         }

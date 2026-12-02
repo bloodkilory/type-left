@@ -21,7 +21,7 @@ targets:
     info:
       path: TypeLeft/Info.plist
       properties:
-        CFBundleDisplayName: Type Left
+        CFBundleDisplayName: $(PRODUCT_NAME)
         LSApplicationCategoryType: public.app-category.productivity
         # 能从访达“打开方式”或拖到图标上打开 txt；排在候选里，不抢默认打开方式
         CFBundleDocumentTypes:
@@ -41,6 +41,11 @@ targets:
         DEVELOPMENT_TEAM: ""
         ENABLE_HARDENED_RUNTIME: "NO"
         ENABLE_APP_SANDBOX: "NO"
+      # 调试版换个名字和标识：系统“打开方式”里不会和正式版混在一起，偏好设置也分开
+      configs:
+        Debug:
+          PRODUCT_NAME: Type Left Debug
+          PRODUCT_BUNDLE_IDENTIFIER: app.typeleft.mac.debug
   TypeLeftTests:
     type: bundle.unit-test
     platform: macOS
@@ -52,12 +57,15 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: "YES"
         PRODUCT_BUNDLE_IDENTIFIER: app.typeleft.mac.tests
-        # 应用产物名带空格（Type Left.app），宿主路径要写明，不能用 target 名推出来的默认值
+        # 应用产物名带空格，宿主路径要写明，不能用 target 名推出来的默认值
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Type Left.app/Contents/MacOS/Type Left"
         BUNDLE_LOADER: "$(TEST_HOST)"
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
+      configs:
+        Debug:
+          TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Type Left Debug.app/Contents/MacOS/Type Left Debug"
 schemes:
   TypeLeft:
     build:

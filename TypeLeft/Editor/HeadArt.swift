@@ -503,7 +503,7 @@ nonisolated enum HeadArt {
 
     /// 横梁正上方的小定位点：下一个字就打在它对着的位置。
     private static func drawIndexDot(_ context: CGContext, night: Bool) {
-        let center = CGPoint(x: tbarCanvas.width / 2, y: tbarTop - 4.2)
+        let center = CGPoint(x: tbarCanvas.width / 2 - CarriageMetrics.dotOffset, y: tbarTop - 4.2)
         context.setFillColor(Draw.gray(night ? 0.05 : 0.2, 0.9))
         context.fillEllipse(in: CGRect(x: center.x - 1.3, y: center.y - 1.3, width: 2.6, height: 2.6))
     }

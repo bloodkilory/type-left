@@ -88,6 +88,42 @@ final class PaperBackdropView: NSView {
 
     // MARK: 对外
 
+    /// 纸上卷那一段的光斑要不要重画：光斑的位置大小、开关、纸的左右范围，
+    /// 以及纸的上沿（只在它卷进来的时候才算数）。
+    struct LightKey: Equatable {
+        var cone: CGRect
+        var coneSpec: ConeSpec?
+        var paperX: CGFloat
+        var paperWidth: CGFloat
+        var paperTop: CGFloat?
+    }
+
+    func lightKey(edgeMatters: Bool) -> LightKey {
+        LightKey(
+            cone: cone.isHidden ? .null : (cone.presentation()?.frame ?? cone.frame), coneSpec: cone.isHidden ? nil : coneSpec,
+            paperX: paperX, paperWidth: paperWidth, paperTop: edgeMatters ? paperTop.rounded() : nil
+        )
+    }
+
+    /// 纸上卷那一段的纸要不要重画：纸色、左右范围、颗粒。随滚动变的部分由缓存的余量负责。
+    struct PaperKey: Equatable {
+        var color: CGColor?
+        var paperX: CGFloat
+        var paperWidth: CGFloat
+        var grainSize: CGFloat
+        var hasGrain: Bool
+    }
+
+    var paperKey: PaperKey {
+        PaperKey(
+            color: base.backgroundColor, paperX: paperX, paperWidth: paperWidth,
+            grainSize: grainSize, hasGrain: grainTile != nil
+        )
+    }
+
+    /// 纸的颗粒竖向重复一次的距离（贴图是上下对称的两格）。
+    var grainPeriod: CGFloat { grainTile == nil ? 0 : grainSize * 2 }
+
     /// 纸的上沿在本视图里的 y。
     var paperTopEdge: CGFloat { paperTop }
 
@@ -151,6 +187,14 @@ final class PaperBackdropView: NSView {
     func drawPaper(in context: CGContext) {
         context.setFillColor(Theme.desk.cgColor())
         context.fill(bounds.insetBy(dx: 0, dy: -4000))
+        // 纸两侧落在桌面上的投影，和下面平的那块一样
+        let scale = CGFloat(context.ctm.a).magnitude
+        context.saveGState()
+        context.setShadow(offset: .zero, blur: paperShadow.shadowRadius * 2 * scale, color: CGColor(gray: 0, alpha: CGFloat(paperShadow.shadowOpacity)))
+        context.addPath(paperPath(extendingUp: 4000))
+        context.setFillColor(Theme.desk.cgColor())
+        context.fillPath()
+        context.restoreGState()
         context.saveGState()
         context.addPath(paperPath(extendingUp: 4000))
         context.clip()
@@ -160,7 +204,7 @@ final class PaperBackdropView: NSView {
         }
         if let tile = grainTile {
             // 颗粒按滚动量错开，和平的那部分接得上
-            context.draw(tile, in: CGRect(x: paperX, y: grain.frame.minY, width: grainSize, height: grainSize), byTiling: true)
+            context.draw(tile, in: CGRect(x: paperX, y: grain.frame.minY, width: grainSize, height: grainSize * 2), byTiling: true)
         }
         context.restoreGState()
     }
@@ -180,13 +224,17 @@ final class PaperBackdropView: NSView {
         context.clip()
         context.interpolationQuality = .low
         if !cone.isHidden, let image = cone.contents.map({ $0 as! CGImage }) {
-            draw(image, in: cone.frame)
+            // 光斑正在挪的时候，按此刻屏幕上的位置画，和下面平的那块对得上
+            draw(image, in: cone.presentation()?.frame ?? cone.frame)
         }
         if !topFade.isHidden, let image = topFade.contents.map({ $0 as! CGImage }) {
             draw(image, in: topFade.frame)
         }
         context.restoreGState()
     }
+
+    /// 光斑是不是正在挪（有动画）。
+    var isLampMoving: Bool { cone.animation(forKey: "move") != nil }
 
     // MARK: 内部
 
@@ -209,12 +257,13 @@ final class PaperBackdropView: NSView {
     }
 
     private func updateScrolling() {
-        let size = grainSize
-        // 颗粒层比视口高出一格，按滚动量取模平移，看起来就是连续的一张纸
-        let shift = scrollOffset.truncatingRemainder(dividingBy: size)
+        // 颗粒贴图竖着是两格（上一格、下一格是它的倒影），按滚动量取模平移，看起来就是连续的一张纸。
+        // 图层高度取整到整格，图案从上往下排还是从下往上排都一样，纸上卷那一段才拼得上。
+        let period = grainSize * 2
+        let shift = scrollOffset.truncatingRemainder(dividingBy: period)
         grain.frame = CGRect(
-            x: paperX, y: -size - shift,
-            width: paperWidth, height: bounds.height + size * 3
+            x: paperX, y: -period - shift,
+            width: paperWidth, height: ((bounds.height + period * 3) / period).rounded(.up) * period
         )
 
         let path = paperPath()
@@ -269,8 +318,18 @@ final class PaperBackdropView: NSView {
         } else {
             return
         }
-        grainTile = tile
-        let image = NSImage(cgImage: tile, size: NSSize(width: grainSize, height: grainSize))
+        // 上下对称：下面接一份倒过来的。这样不管哪边画的时候把图翻没翻，看起来都一样
+        let mirrored = Draw.image(size: CGSize(width: grainSize, height: grainSize * 2), scale: CGFloat(tile.width) / grainSize) { context in
+            let size = grainSize
+            context.draw(tile, in: CGRect(x: 0, y: 0, width: size, height: size))
+            context.saveGState()
+            context.translateBy(x: 0, y: size * 2)
+            context.scaleBy(x: 1, y: -1)
+            context.draw(tile, in: CGRect(x: 0, y: 0, width: size, height: size))
+            context.restoreGState()
+        } ?? tile
+        grainTile = mirrored
+        let image = NSImage(cgImage: mirrored, size: NSSize(width: grainSize, height: grainSize * 2))
         grain.contentsScale = scale
         grain.backgroundColor = NSColor(patternImage: image).cgColor
     }

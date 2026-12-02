@@ -92,6 +92,8 @@ final class CurlShadeView: NSView {
 /// - 光：钉在窗口上（台灯的光斑、顶上那段暗），
 /// - 字：跟着正文走。
 /// 纸和字都是比需要的范围多画了上下一段的缓存图，滚动时只改每一条取图的位置，不用重画。
+/// 这些改动故意不包在自己的 CATransaction 里：那样会立刻提交，比下面正文的滚动早一帧上屏，
+/// 交接处就会错开。跟着这一轮的隐式事务一起提交，才和正文同一帧。各层的隐式动画已经关掉了。
 final class CurlView: NSView {
     private struct Row {
         /// 这一行取的是弯曲区顶上往下 top 到 bottom 这一条（没弯之前的纸上，点）。
@@ -110,9 +112,13 @@ final class CurlView: NSView {
     /// 没弯之前，弯曲区那一段纸有多高。
     private(set) var sourceHeight: CGFloat = 1
     private var paperCache: (top: CGFloat, height: CGFloat) = (0, 1)
-    private var textCache: (top: CGFloat, height: CGFloat) = (0, 1)
-    /// 弯曲区顶上那一行在正文里的位置。
+    /// 弯曲区顶上那一行在正文里的位置；纸取图用的位置（纸的颗粒是循环的，可以挪整数个周期）。
     private var regionTop: CGFloat = 0
+    private var paperTop: CGFloat = 0
+    /// 字直接借正文的图块：给一个正文坐标，返回盖住它的那一块图和这块的顶。
+    var textSource: ((CGFloat) -> (image: CGImage?, top: CGFloat)?)?
+    /// 正文那一栏在窗口里的横向范围，字的图块只有这么宽。
+    private var textColumn: (x: CGFloat, width: CGFloat) = (0, 0)
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -138,7 +144,8 @@ final class CurlView: NSView {
         CATransaction.setDisableActions(true)
         rows.forEach { $0.paper.superlayer?.removeFromSuperlayer() }
         rows = []
-        sourceHeight = curl.radius * CurlGeometry.maxAngle
+        // 取整：折弯线到弯曲区顶的距离是整点，缓存图的像素格子就和下面平的部分对齐，取样不会被抹软
+        sourceHeight = (curl.radius * CurlGeometry.maxAngle).rounded(.up)
         func arc(_ up: CGFloat) -> CGFloat { curl.radius * asin(min(max(up, 0) / curl.radius, 1)) }
         let still: [String: CAAction] = [
             "contents": NSNull(), "contentsRect": NSNull(), "bounds": NSNull(), "position": NSNull(),
@@ -159,7 +166,7 @@ final class CurlView: NSView {
                 let layer = CALayer()
                 layer.frame = container.bounds
                 layer.contentsGravity = .resize
-                layer.minificationFilter = .trilinear
+                layer.minificationFilter = .linear
                 layer.actions = still
                 container.addSublayer(layer)
                 return layer
@@ -172,61 +179,72 @@ final class CurlView: NSView {
                 x: 0, y: row.top / sourceHeight, width: 1, height: (row.bottom - row.top) / sourceHeight
             )
         }
+        layoutTextLayers()
         CATransaction.commit()
     }
 
     /// 纸的缓存图：正文坐标里从 `top` 开始、高 `height` 的一段。
     func setPaper(_ image: CGImage?, top: CGFloat, height: CGFloat) {
         paperCache = (top, height)
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
         for row in rows { row.paper.contents = image }
-        CATransaction.commit()
-        scroll(to: regionTop)
     }
 
-    /// 字的缓存图（透明底），坐标同上。
-    func setText(_ image: CGImage?, top: CGFloat, height: CGFloat) {
-        textCache = (top, height)
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for row in rows { row.text.contents = image }
-        CATransaction.commit()
-        scroll(to: regionTop)
+    /// 正文那一栏的横向范围（窗口坐标）。
+    func setTextColumn(x: CGFloat, width: CGFloat) {
+        guard x != textColumn.x || width != textColumn.width else { return }
+        textColumn = (x, width)
+        layoutTextLayers()
+    }
+
+    private func layoutTextLayers() {
+        guard bounds.width > 0 else { return }
+        for row in rows {
+            // 每一行整体是按窗口宽度缩放过的，正文那一栏在里面同比例缩放
+            let scale = row.text.superlayer.map { $0.bounds.width / bounds.width } ?? 1
+            row.text.frame = CGRect(x: textColumn.x * scale, y: 0, width: textColumn.width * scale, height: 1)
+        }
+    }
+
+    /// 正文的图块变了（重画了、换了），把每一行的字重新对上。
+    func updateText() {
+        guard let textSource else { return }
+        let tileHeight = FlatTextView.tileHeight
+        for row in rows {
+            let a = regionTop + row.top, b = regionTop + row.bottom
+            guard let tile = textSource((a + b) / 2) else {
+                row.text.contents = nil
+                continue
+            }
+            row.text.contents = tile.image
+            row.text.contentsRect = CGRect(
+                x: 0, y: (a - tile.top) / tileHeight, width: 1, height: (b - a) / tileHeight
+            )
+        }
     }
 
     /// 光：弯曲区那一段（没弯之前）的光斑和暗，钉在窗口上。
     func setLight(_ image: CGImage?) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
         for row in rows { row.light.contents = image }
-        CATransaction.commit()
     }
 
-    /// 缓存图有没有盖住弯曲区现在要用的那一段。
-    func paperCovers(_ top: CGFloat) -> Bool {
-        top >= paperCache.top && top + sourceHeight <= paperCache.top + paperCache.height
-    }
 
-    func textCovers(_ top: CGFloat) -> Bool {
-        top >= textCache.top && top + sourceHeight <= textCache.top + textCache.height
-    }
 
     /// 弯曲区顶上那一行现在对着正文的哪里。滚动时只改取图的位置。
-    func scroll(to top: CGFloat) {
+    /// - Parameter paperTop: 纸取图用的位置。纸的颗粒按周期循环，缓存外面的位置可以换成缓存里等价的位置，省得重画。
+    func scroll(to top: CGFloat, paperTop: CGFloat) {
         regionTop = top
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
+        self.paperTop = paperTop
         for row in rows {
             row.paper.contentsRect = CGRect(
-                x: 0, y: (top + row.top - paperCache.top) / paperCache.height,
+                x: 0, y: (paperTop + row.top - paperCache.top) / paperCache.height,
                 width: 1, height: (row.bottom - row.top) / paperCache.height
             )
-            row.text.contentsRect = CGRect(
-                x: 0, y: (top + row.top - textCache.top) / textCache.height,
-                width: 1, height: (row.bottom - row.top) / textCache.height
-            )
         }
-        CATransaction.commit()
+        updateText()
+    }
+
+    /// 纸的缓存里，能放下整个弯曲区的取图位置范围。
+    var paperRange: ClosedRange<CGFloat> {
+        paperCache.top...max(paperCache.top, paperCache.top + paperCache.height - sourceHeight)
     }
 }
