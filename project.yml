@@ -1,0 +1,63 @@
+name: TypeLeft
+options:
+  bundleIdPrefix: app.typeleft
+  deploymentTarget:
+    macOS: "15.0"
+  developmentLanguage: zh-Hans
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: "YES"
+targets:
+  TypeLeft:
+    type: application
+    platform: macOS
+    sources:
+      - path: TypeLeft
+    settings:
+      base:
+        PRODUCT_NAME: Type Left
+        PRODUCT_MODULE_NAME: TypeLeft
+        PRODUCT_BUNDLE_IDENTIFIER: app.typeleft.mac
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: Type Left
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: "NO"
+        ENABLE_APP_SANDBOX: "NO"
+  TypeLeftTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: TypeLeftTests
+    dependencies:
+      - target: TypeLeft
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: app.typeleft.mac.tests
+        # 应用产物名带空格（Type Left.app），宿主路径要写明，不能用 target 名推出来的默认值
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Type Left.app/Contents/MacOS/Type Left"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+schemes:
+  TypeLeft:
+    build:
+      targets:
+        TypeLeft: all
+        TypeLeftTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - TypeLeftTests

@@ -1,0 +1,89 @@
+import Foundation
+import Testing
+@testable import TypeLeft
+
+@MainActor
+struct LibraryStoreTests {
+    private func makeRoot() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("TypeLeftTests-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    @Test func 章节正文写入后原样读回() throws {
+        let store = LibraryStore(root: makeRoot(), movesDeletedToTrash: false)
+        let book = UUID(), chapter = UUID()
+        let text = "雨是后半夜落下来的。\n\nThe carriage slid back.\n"
+        try store.writeChapter(text, book: book, chapter: chapter)
+        #expect(try store.readChapter(book: book, chapter: chapter) == text)
+        #expect(try store.readChapter(book: book, chapter: UUID()) == "")
+    }
+
+    @Test func 当天第一次覆盖前留一份旧稿() throws {
+        let store = LibraryStore(root: makeRoot(), movesDeletedToTrash: false)
+        let book = UUID(), chapter = UUID()
+        try store.writeChapter("第一稿", book: book, chapter: chapter)
+        try store.writeChapter("第二稿", book: book, chapter: chapter)
+        try store.writeChapter("第三稿", book: book, chapter: chapter)
+        let snapshots = try FileManager.default.contentsOfDirectory(
+            at: store.historyDir(book: book, chapter: chapter), includingPropertiesForKeys: nil
+        )
+        #expect(snapshots.count == 1)
+        #expect(try String(contentsOf: snapshots[0], encoding: .utf8) == "第一稿")
+        #expect(try store.readChapter(book: book, chapter: chapter) == "第三稿")
+    }
+
+    @Test func 书按索引顺序读回() throws {
+        let store = LibraryStore(root: makeRoot(), movesDeletedToTrash: false)
+        let now = Date()
+        let first = Book(id: UUID(), title: "甲", chapters: [], createdAt: now)
+        let second = Book(id: UUID(), title: "乙", chapters: [], createdAt: now.addingTimeInterval(1))
+        try store.save(first)
+        try store.save(second)
+        try store.saveIndex(LibraryIndex(bookOrder: [second.id, first.id], lastBookID: first.id))
+        #expect(store.loadBooks().map(\.title) == ["乙", "甲"])
+        #expect(store.loadIndex().lastBookID == first.id)
+    }
+
+    @Test func 编辑后重新打开还在() throws {
+        let root = makeRoot()
+        let model = AppModel(root: root)
+        model.noteEdited("渡口的风很大。")
+        #expect(model.isDirty)
+        #expect(model.flushSave())
+        #expect(!model.isDirty)
+
+        model.addChapter()
+        model.noteEdited("第二章的第一句。")
+        model.flushSave()
+
+        let reopened = AppModel(root: root)
+        #expect(reopened.books.count == 1)
+        #expect(reopened.currentBook?.chapters.map(\.count) == [7, 8])
+        #expect(reopened.loadedText == "第二章的第一句。")
+        reopened.stepChapter(-1)
+        #expect(reopened.loadedText == "渡口的风很大。")
+    }
+
+    @Test func 切换章节前先保存() throws {
+        let root = makeRoot()
+        let model = AppModel(root: root)
+        let firstID = try #require(model.currentChapterID)
+        model.noteEdited("还没来得及自动保存的一句。")
+        model.addChapter()
+        #expect(model.currentChapterID != firstID)
+        model.selectChapter(firstID)
+        #expect(model.loadedText == "还没来得及自动保存的一句。")
+    }
+
+    @Test func 导出全书包含各章标题和正文() throws {
+        let root = makeRoot()
+        let model = AppModel(root: root)
+        model.noteEdited("甲章正文")
+        model.addChapter()
+        model.noteEdited("乙章正文")
+        model.flushSave()
+        let book = try #require(model.currentBook)
+        let text = try model.store.exportText(for: book)
+        #expect(text == "未命名小说\n\n第一章\n\n甲章正文\n\n\n第二章\n\n乙章正文\n")
+    }
+}
