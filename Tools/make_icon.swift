@@ -1,11 +1,9 @@
 // 生成应用图标。用法：
 //   swift Tools/make_icon.swift TypeLeft/Resources/Assets.xcassets/AppIcon.appiconset
 //
-// 画面取自应用本身：深色桌面上一张纸，台灯从灯头向上照出一片暖光，
-// 纸上用打字机字体打着 type left，T 形导字板停在最后一个字母后面。
+// 只有三样东西：深色的底、一束从下往上打开的暖光、灯口上立着的 T 形导字板。
 
 import AppKit
-import CoreText
 import SwiftUI
 
 let canvas: CGFloat = 1024
@@ -27,35 +25,9 @@ func makeContext(_ side: Int) -> CGContext {
     return context
 }
 
-func gradient(_ context: CGContext, from: CGPoint, to: CGPoint, _ stops: [(CGFloat, CGColor)]) {
-    let gradient = CGGradient(colorsSpace: sRGB, colors: stops.map(\.1) as CFArray, locations: stops.map(\.0))!
-    context.drawLinearGradient(gradient, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-}
-
-func roundedRect(_ rect: CGRect, _ radius: CGFloat) -> CGPath {
-    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
-}
-
-/// 阴影的偏移和模糊以像素计、不受坐标变换影响，这里按 1024 画布的单位换算。
-func shadow(_ context: CGContext, dy: CGFloat, blur: CGFloat, _ shadowColor: CGColor) {
-    let scale = CGFloat(context.width) / canvas
-    context.setShadow(offset: CGSize(width: 0, height: -dy * scale), blur: blur * scale, color: shadowColor)
-}
-
 func smoothstep(_ a: Double, _ b: Double, _ x: Double) -> Double {
     let t = min(max((x - a) / (b - a), 0), 1)
     return t * t * (3 - 2 * t)
-}
-
-struct SplitMix64: RandomNumberGenerator {
-    var state: UInt64
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
 }
 
 // MARK: 版面（1024 画布）
@@ -63,43 +35,17 @@ struct SplitMix64: RandomNumberGenerator {
 let plate = CGRect(x: 100, y: 100, width: 824, height: 824)
 let platePath = RoundedRectangle(cornerRadius: 186, style: .continuous).path(in: plate).cgPath
 
-let paperRect = CGRect(x: 168, y: 206, width: 688, height: 790)
-let paperRadius: CGFloat = 66
-let headX: CGFloat = 512                    // 导字板和灯口的横坐标
-let pill = CGRect(x: headX - 152, y: 628, width: 304, height: 128)
-let railRect = CGRect(x: 40, y: pill.midY - 23, width: 944, height: 46)
-let lamp = CGPoint(x: headX, y: pill.minY + 4)
-let baseline: CGFloat = 532                 // 第二行字的基线
-let lineGap: CGFloat = 112
-let textX: CGFloat = 224
-let fontSize: CGFloat = 96
+let lamp = CGPoint(x: 512, y: 722)          // 灯口
+let strip = CGRect(x: 512 - 150, y: 708, width: 300, height: 30)
+let cap = CGRect(x: 512 - 132, y: 420, width: 264, height: 62)
+let stem = CGRect(x: 512 - 33, y: 470, width: 66, height: 246)
 
-var paperPath: CGPath {
-    let path = CGMutablePath()
-    let r = paperRadius
-    path.move(to: CGPoint(x: paperRect.minX, y: paperRect.maxY))
-    path.addLine(to: CGPoint(x: paperRect.minX, y: paperRect.minY + r))
-    path.addArc(
-        tangent1End: CGPoint(x: paperRect.minX, y: paperRect.minY),
-        tangent2End: CGPoint(x: paperRect.minX + r, y: paperRect.minY), radius: r
-    )
-    path.addLine(to: CGPoint(x: paperRect.maxX - r, y: paperRect.minY))
-    path.addArc(
-        tangent1End: CGPoint(x: paperRect.maxX, y: paperRect.minY),
-        tangent2End: CGPoint(x: paperRect.maxX, y: paperRect.minY + r), radius: r
-    )
-    path.addLine(to: CGPoint(x: paperRect.maxX, y: paperRect.maxY))
-    path.closeSubpath()
-    return path
-}
-
-/// 纸面：暗纸色和照亮的纸色按灯光强度混合，再加一点颗粒。一个像素一个像素算。
-func paperImage(side: Int) -> CGImage {
-    let dim = (r: 76.0, g: 76.0, b: 70.0)
-    let lit = (r: 249.0, g: 236.0, b: 204.0)
-    let half = 61.0 * .pi / 180
-    let reach = 486.0
-    var rng = SplitMix64(state: 0x7E57)
+/// 底色加光：深色的底上，一束暖光从灯口向上散开。一个像素一个像素算。
+func backdrop(side: Int) -> CGImage {
+    let dark = (r: 30.0, g: 30.0, b: 33.0)
+    let lit = (r: 250.0, g: 232.0, b: 188.0)
+    let half = 56.0 * .pi / 180
+    let reach = 700.0
     var data = [UInt8](repeating: 255, count: side * side * 4)
     let unit = Double(canvas) / Double(side)
     for py in 0..<side {
@@ -107,23 +53,19 @@ func paperImage(side: Int) -> CGImage {
             let x = (Double(px) + 0.5) * unit - Double(lamp.x)
             let y = Double(lamp.y) - (Double(py) + 0.5) * unit
             let distance = (x * x + y * y).squareRoot()
-            let r = distance / reach
             var light = 0.0
-            if r < 1 {
+            if distance < reach {
                 let theta = atan2(abs(x), y)
-                let edge = 1 - smoothstep(half - 0.10, half + 0.03, theta)
-                let radial = 1 - smoothstep(0.36, 1.0, r)
-                let limb = 0.84 + 0.16 * cos(min(theta / half, 1) * .pi / 2)
-                light = edge * pow(radial, 1.05) * limb
+                let edge = 1 - smoothstep(half - 0.07, half + 0.02, theta)
+                let radial = 1 - smoothstep(0.30, 1.0, distance / reach)
+                light = edge * radial
             }
-            light = max(light, 0.5 * exp(-(distance * distance) / (2 * 44 * 44)))
-            // 越往上越暗一点，像纸往后卷过去
-            let fall = 1 - 0.22 * smoothstep(520, 206, (Double(py) + 0.5) * unit)
-            let grain = Double.random(in: -1...1, using: &rng) * 3.2
+            // 底色上亮下暗一点点，免得太平
+            let shade = 1.12 - 0.3 * (Double(py) + 0.5) * unit / Double(canvas)
             let i = (py * side + px) * 4
-            data[i] = UInt8(min(max((dim.r + (lit.r - dim.r) * light) * fall + grain, 0), 255))
-            data[i + 1] = UInt8(min(max((dim.g + (lit.g - dim.g) * light) * fall + grain, 0), 255))
-            data[i + 2] = UInt8(min(max((dim.b + (lit.b - dim.b) * light) * fall + grain, 0), 255))
+            data[i] = UInt8(min(max(dark.r * shade + (lit.r - dark.r) * light, 0), 255))
+            data[i + 1] = UInt8(min(max(dark.g * shade + (lit.g - dark.g) * light, 0), 255))
+            data[i + 2] = UInt8(min(max(dark.b * shade + (lit.b - dark.b) * light, 0), 255))
         }
     }
     let provider = CGDataProvider(data: Data(data) as CFData)!
@@ -134,180 +76,50 @@ func paperImage(side: Int) -> CGImage {
     )!
 }
 
-func drawText(_ context: CGContext, _ string: String, x: CGFloat, baseline: CGFloat) {
-    let font = CTFontCreateWithName("Courier-Bold" as CFString, fontSize, nil)
-    let attributes: [NSAttributedString.Key: Any] = [
-        .font: font,
-        .foregroundColor: NSColor(srgbRed: 0.085, green: 0.078, blue: 0.068, alpha: 1),
-        .kern: 1.5,
-    ]
-    let line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: attributes))
-    context.saveGState()
-    context.translateBy(x: x, y: baseline)
-    context.scaleBy(x: 1, y: -1)
-    context.textPosition = .zero
-    CTLineDraw(line, context)
-    context.restoreGState()
-}
-
-func textWidth(_ string: String) -> CGFloat {
-    let font = CTFontCreateWithName("Courier-Bold" as CFString, fontSize, nil)
-    let line = CTLineCreateWithAttributedString(
-        NSAttributedString(string: string, attributes: [.font: font, .kern: 1.5])
-    )
-    return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
-}
-
 func drawIcon(side: Int) -> CGImage {
     let context = makeContext(side)
-    context.interpolationQuality = .high
+    let scale = CGFloat(side) / canvas
 
-    // 底板和它的投影
+    // 底板的投影
     context.saveGState()
-    shadow(context, dy: 12, blur: 26, color(0, 0, 0, 0.36))
+    context.setShadow(offset: CGSize(width: 0, height: -12 * scale), blur: 26 * scale, color: color(0, 0, 0, 0.36))
     context.addPath(platePath)
-    context.setFillColor(color(24, 24, 26))
+    context.setFillColor(color(30, 30, 33))
     context.fillPath()
     context.restoreGState()
 
     context.saveGState()
     context.addPath(platePath)
     context.clip()
-    gradient(context, from: CGPoint(x: 0, y: plate.minY), to: CGPoint(x: 0, y: plate.maxY), [
-        (0, color(42, 42, 45)), (0.5, color(28, 28, 30)), (1, color(17, 17, 18)),
-    ])
 
-    // 纸
-    context.saveGState()
-    shadow(context, dy: 0, blur: 34, color(0, 0, 0, 0.6))
-    context.addPath(paperPath)
-    context.setFillColor(color(76, 76, 70))
-    context.fillPath()
-    context.restoreGState()
-
-    context.saveGState()
-    context.addPath(paperPath)
-    context.clip()
     // 位图第一行是顶部；画布已经翻成 y 向下，这里翻回去再画
     context.saveGState()
     context.translateBy(x: 0, y: canvas)
     context.scaleBy(x: 1, y: -1)
-    context.draw(paperImage(side: side), in: CGRect(x: 0, y: 0, width: canvas, height: canvas))
+    context.draw(backdrop(side: side), in: CGRect(x: 0, y: 0, width: canvas, height: canvas))
     context.restoreGState()
 
-    // 打出来的字（太小的尺寸上只是一团噪点，省掉）
-    if side >= 64 {
-        drawText(context, "type", x: textX, baseline: baseline - lineGap)
-        drawText(context, "left", x: textX, baseline: baseline)
-    }
-    context.restoreGState()
-
-    // 滑轨
-    context.saveGState()
-    shadow(context, dy: 12, blur: 20, color(0, 0, 0, 0.62))
-    context.setFillColor(color(12, 12, 13))
-    context.fill(railRect)
-    context.restoreGState()
-    context.saveGState()
-    context.clip(to: railRect)
-    gradient(context, from: CGPoint(x: 0, y: railRect.minY), to: CGPoint(x: 0, y: railRect.maxY), [
-        (0, color(62, 62, 65)), (0.2, color(36, 36, 38)), (0.6, color(15, 15, 16)), (1, color(6, 6, 7)),
-    ])
-    context.setFillColor(color(255, 255, 255, 0.10))
-    context.fill(CGRect(x: railRect.minX, y: railRect.minY + 2, width: railRect.width, height: 2))
-    context.restoreGState()
-
-    // T 形导字板（下端藏在灯头后面）
-    let cap = CGRect(x: headX - 44, y: baseline + 16, width: 88, height: 23)
-    let stem = CGRect(x: headX - 11, y: cap.maxY - 2, width: 22, height: pill.minY - cap.maxY + 16)
-    context.saveGState()
-    shadow(context, dy: 4, blur: 9, color(0, 0, 0, 0.5))
-    context.setFillColor(color(13, 13, 14))
-    context.addPath(roundedRect(cap, 4.5))
+    // T 形导字板
+    context.setFillColor(color(20, 19, 18))
+    context.addPath(CGPath(roundedRect: cap, cornerWidth: 14, cornerHeight: 14, transform: nil))
     context.addRect(stem)
     context.fillPath()
-    context.restoreGState()
-    context.setFillColor(color(255, 255, 255, 0.13))
-    context.fill(CGRect(x: cap.minX + 3, y: cap.minY + 1.5, width: cap.width - 6, height: 2))
-    context.fill(CGRect(x: stem.minX + 2.5, y: cap.maxY, width: 2.5, height: stem.height - 14))
 
-    // 灯头
-    let pillPath = roundedRect(pill, pill.height / 2)
+    // 琥珀色的灯条
+    let stripPath = CGPath(roundedRect: strip, cornerWidth: 15, cornerHeight: 15, transform: nil)
     context.saveGState()
-    shadow(context, dy: 14, blur: 26, color(0, 0, 0, 0.62))
-    context.addPath(pillPath)
-    context.setFillColor(color(60, 60, 56))
+    context.setShadow(offset: .zero, blur: 46 * scale, color: color(250, 170, 50, 0.9))
+    context.addPath(stripPath)
+    context.setFillColor(color(248, 172, 54))
     context.fillPath()
     context.restoreGState()
-    context.saveGState()
-    context.addPath(pillPath)
-    context.clip()
-    gradient(context, from: CGPoint(x: 0, y: pill.minY), to: CGPoint(x: 0, y: pill.maxY), [
-        (0, color(84, 84, 79)), (0.5, color(64, 64, 60)), (1, color(46, 46, 43)),
-    ])
-    context.addPath(roundedRect(pill.insetBy(dx: 2, dy: 2), pill.height / 2))
-    context.setLineWidth(4)
-    context.replacePathWithStrokedPath()
-    context.clip()
-    gradient(context, from: CGPoint(x: 0, y: pill.minY), to: CGPoint(x: 0, y: pill.maxY), [
-        (0, color(255, 255, 255, 0.22)), (0.45, color(255, 255, 255, 0.02)), (1, color(0, 0, 0, 0.4)),
-    ])
-    context.restoreGState()
 
-    // 琥珀色灯条
-    let strip = roundedRect(CGRect(x: headX - 36, y: pill.minY - 4, width: 72, height: 9), 4.5)
-    context.saveGState()
-    shadow(context, dy: 0, blur: 22, color(250, 170, 50, 0.95))
-    context.addPath(strip)
-    context.setFillColor(color(250, 174, 58))
-    context.fillPath()
     context.restoreGState()
-    context.addPath(strip)
-    context.setFillColor(color(255, 206, 120))
-    context.fillPath()
-
-    // 三个指示灯：绿、橙亮着，第三个暗
-    let leds: [(CGColor, CGColor?)] = [
-        (color(86, 214, 110), color(180, 244, 190)),
-        (color(247, 147, 58), color(255, 208, 150)),
-        (color(84, 56, 53), nil),
-    ]
-    for (i, led) in leds.enumerated() where side >= 32 {
-        let center = CGPoint(x: pill.minX + 60 + CGFloat(i) * 44, y: pill.midY)
-        context.setFillColor(color(0, 0, 0, 0.42))
-        context.fillEllipse(in: CGRect(x: center.x - 16, y: center.y - 16, width: 32, height: 32))
-        context.saveGState()
-        if led.1 != nil { shadow(context, dy: 0, blur: 16, led.0) }
-        context.setFillColor(led.0)
-        context.fillEllipse(in: CGRect(x: center.x - 11.5, y: center.y - 11.5, width: 23, height: 23))
-        context.restoreGState()
-        if let ring = led.1 {
-            context.setStrokeColor(ring)
-            context.setLineWidth(2.5)
-            context.strokeEllipse(in: CGRect(x: center.x - 10.5, y: center.y - 10.5, width: 21, height: 21))
-        }
-    }
-    context.restoreGState()
-
-    // 底板边缘的一圈细高光
-    context.saveGState()
-    context.addPath(platePath)
-    context.clip()
-    context.addPath(RoundedRectangle(cornerRadius: 184, style: .continuous).path(in: plate.insetBy(dx: 2, dy: 2)).cgPath)
-    context.setLineWidth(4)
-    context.replacePathWithStrokedPath()
-    context.clip()
-    gradient(context, from: CGPoint(x: 0, y: plate.minY), to: CGPoint(x: 0, y: plate.maxY), [
-        (0, color(255, 255, 255, 0.20)), (0.35, color(255, 255, 255, 0.04)), (1, color(0, 0, 0, 0.25)),
-    ])
-    context.restoreGState()
-
     return context.makeImage()!
 }
 
 func writePNG(_ image: CGImage, to url: URL) throws {
-    let rep = NSBitmapImageRep(cgImage: image)
-    guard let data = rep.representation(using: .png, properties: [:]) else {
+    guard let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
         throw CocoaError(.fileWriteUnknown)
     }
     try data.write(to: url)
@@ -321,9 +133,6 @@ guard CommandLine.arguments.count > 1 else {
 }
 let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-
-// "left" 后面留一个字的空，导字板正好对着下一个字的位置
-assert(textX + textWidth("left") < headX - 44, "字压到导字板了")
 
 // 每个尺寸都直接按该分辨率重画，小图比从大图缩小更清楚
 let sides = [16, 32, 64, 128, 256, 512, 1024]

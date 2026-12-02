@@ -1,6 +1,9 @@
 import AppKit
+import ImageIO
 
-/// 灯头、导字板、滑轨和挂饰的绘制。全部是代码画的矢量图形，没有图片素材。
+/// 灯头、导字板、滑轨和挂饰的绘制。
+/// 灯头的材质优先用实物质感的贴图（`Resources/Heads/head_<材质>.png`，由 Google Flow 生成、
+/// `Tools/prepare_head.swift` 处理），没有贴图的材质用代码画。其余都是代码画的矢量图形。
 /// 每样东西都有白天和黑夜两个版本：黑夜里只有灯口附近有光，其余都压暗。
 nonisolated enum HeadArt {
     // MARK: 灯头
@@ -36,6 +39,13 @@ nonisolated enum HeadArt {
         }
     }
 
+    /// 这种材质的实物贴图，已经裁成胶囊形。没有就返回 nil。
+    static func photo(_ material: HeadMaterial) -> CGImage? {
+        guard let url = Bundle.main.url(forResource: "head_\(material.rawValue)", withExtension: "png"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+
     static var pillCanvas: CGSize {
         CGSize(
             width: CarriageMetrics.pillWidth + CarriageMetrics.pad * 2,
@@ -46,6 +56,7 @@ nonisolated enum HeadArt {
     static func pill(_ material: HeadMaterial, night: Bool, scale: CGFloat) -> CGImage? {
         let m = CarriageMetrics.self
         let look = look(material)
+        let photo = photo(material)
         return Draw.image(size: pillCanvas, scale: scale) { context in
             let rect = CGRect(x: m.pad, y: m.pad, width: m.pillWidth, height: m.pillHeight)
             let radius = m.pillHeight / 2
@@ -67,15 +78,25 @@ nonisolated enum HeadArt {
             Draw.verticalGradient(context, in: rect, stops: [
                 (0, look.top.cgColor()), (0.5, look.mid.cgColor()), (1, look.bottom.cgColor()),
             ])
-            drawPattern(material, in: rect, context: context)
+            if let photo {
+                // 贴图自带真实的光影，直接铺满；画布是 y 向下的，贴图时翻回去
+                context.saveGState()
+                context.translateBy(x: rect.minX, y: rect.maxY)
+                context.scaleBy(x: 1, y: -1)
+                context.interpolationQuality = .high
+                context.draw(photo, in: CGRect(origin: .zero, size: rect.size))
+                context.restoreGState()
+            } else {
+                drawPattern(material, in: rect, context: context)
+            }
 
-            if material != .ink {
+            if material != .ink, photo == nil {
                 // 圆柱的明暗：上亮下暗
                 Draw.verticalGradient(context, in: rect, stops: [
                     (0, Draw.gray(1, 0.12)), (0.38, Draw.gray(1, 0)), (0.6, Draw.gray(0, 0)), (1, Draw.gray(0, 0.3)),
                 ])
             }
-            if look.gloss > 0 {
+            if look.gloss > 0, photo == nil {
                 let band = CGRect(x: rect.minX + 16, y: rect.minY + 4, width: rect.width - 32, height: 14)
                 context.saveGState()
                 context.addPath(CGPath(roundedRect: band, cornerWidth: 7, cornerHeight: 7, transform: nil))
@@ -96,11 +117,12 @@ nonisolated enum HeadArt {
             ])
             context.restoreGState()
 
-            if night, look.nightDim > 0 {
+            if night, photo != nil || look.nightDim > 0 {
                 context.saveGState()
                 context.addPath(path)
                 context.clip()
-                context.setFillColor(CGColor(srgbRed: 0.05, green: 0.045, blue: 0.04, alpha: look.nightDim))
+                let dim = photo != nil ? max(look.nightDim, 0.48) : look.nightDim
+                context.setFillColor(CGColor(srgbRed: 0.05, green: 0.045, blue: 0.04, alpha: dim))
                 context.fill(rect)
                 context.restoreGState()
             }
