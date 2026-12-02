@@ -27,6 +27,7 @@ final class PaperBackdropView: NSView {
     private var lampOrigin = CGPoint.zero
     private var coneSpec: ConeSpec?
     private var grainScale: CGFloat = 0
+    private var grainTile: CGImage?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -87,6 +88,9 @@ final class PaperBackdropView: NSView {
 
     // MARK: 对外
 
+    /// 纸的上沿在本视图里的 y。
+    var paperTopEdge: CGFloat { paperTop }
+
     func setPaper(x: CGFloat, width: CGFloat) {
         paperX = x
         paperWidth = width
@@ -142,6 +146,48 @@ final class PaperBackdropView: NSView {
         cone.add(move, forKey: "move")
     }
 
+    /// 不经过图层渲染，直接把纸画到 `context` 里（本视图的坐标，y 向下）：桌面、纸色、颗粒。
+    /// 纸上卷的那一段要用；渲染整棵图层树太慢。
+    func drawPaper(in context: CGContext) {
+        context.setFillColor(Theme.desk.cgColor())
+        context.fill(bounds.insetBy(dx: 0, dy: -4000))
+        context.saveGState()
+        context.addPath(paperPath(extendingUp: 4000))
+        context.clip()
+        if let color = base.backgroundColor {
+            context.setFillColor(color)
+            context.fill(CGRect(x: paperX, y: -4000, width: paperWidth, height: bounds.height + 8000))
+        }
+        if let tile = grainTile {
+            // 颗粒按滚动量错开，和平的那部分接得上
+            context.draw(tile, in: CGRect(x: paperX, y: grain.frame.minY, width: grainSize, height: grainSize), byTiling: true)
+        }
+        context.restoreGState()
+    }
+
+    /// 光斑和纸顶上那段暗（本视图的坐标），只画在纸的左右范围里。
+    func drawLight(in context: CGContext) {
+        func draw(_ image: CGImage, in rect: CGRect) {
+            context.saveGState()
+            context.translateBy(x: rect.minX, y: rect.maxY)
+            context.scaleBy(x: 1, y: -1)
+            context.draw(image, in: CGRect(origin: .zero, size: rect.size))
+            context.restoreGState()
+        }
+        context.saveGState()
+        // 只照在纸上：纸的上沿卷进来的时候，上面的桌面不该被照亮
+        context.addPath(paperPath(extendingUp: 4000))
+        context.clip()
+        context.interpolationQuality = .low
+        if !cone.isHidden, let image = cone.contents.map({ $0 as! CGImage }) {
+            draw(image, in: cone.frame)
+        }
+        if !topFade.isHidden, let image = topFade.contents.map({ $0 as! CGImage }) {
+            draw(image, in: topFade.frame)
+        }
+        context.restoreGState()
+    }
+
     // MARK: 内部
 
     private func coneFrame() -> CGRect {
@@ -178,14 +224,17 @@ final class PaperBackdropView: NSView {
     }
 
     /// 纸的轮廓：上边两个圆角，下边一直伸出窗口。
-    private func paperPath() -> CGPath {
+    private func paperPath() -> CGPath { paperPath(extendingUp: 0) }
+
+    /// 纸的轮廓。`extendingUp` 给纸上卷那一段用：纸的上沿还没到时，往上多伸出去这么多。
+    private func paperPath(extendingUp extra: CGFloat) -> CGPath {
         let radius = Self.cornerRadius
         let minX = paperX
         let maxX = paperX + paperWidth
-        let bottom = bounds.height + radius
+        let bottom = bounds.height + radius + extra
         let path = CGMutablePath()
-        guard paperTop > -radius else {
-            path.addRect(CGRect(x: minX, y: -radius, width: paperWidth, height: bottom + radius))
+        guard paperTop > -radius - extra else {
+            path.addRect(CGRect(x: minX, y: -radius - extra, width: paperWidth, height: bottom + radius + extra))
             return path
         }
         path.move(to: CGPoint(x: minX, y: bottom))
@@ -220,6 +269,7 @@ final class PaperBackdropView: NSView {
         } else {
             return
         }
+        grainTile = tile
         let image = NSImage(cgImage: tile, size: NSSize(width: grainSize, height: grainSize))
         grain.contentsScale = scale
         grain.backgroundColor = NSColor(patternImage: image).cgColor

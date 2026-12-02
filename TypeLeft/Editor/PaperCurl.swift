@@ -84,15 +84,35 @@ final class CurlShadeView: NSView {
 }
 
 /// 弯上去的那一段画面。（试过给图层加自定义的 Core Image 滤镜来弯，整个窗口会变白；
-/// 系统自带的位移滤镜方向又不可控，所以改成下面这种不靠滤镜的办法。）做法：把纸和正文那一层的上半截拍成一张图，再按行切开——
-/// 画面上每一行（一个点高）取图里对应的那一条，越往上取得越厚（压得越扁）、也略微收窄，
-/// 拼起来就是贴在圆柱上的样子。它盖在真正的正文上面，不接收鼠标；鼠标点下去的位置由
-/// `CurlGeometry.source(of:)` 换算回去。
+/// 系统自带的位移滤镜方向又不可控，所以改成下面这种不靠滤镜的办法。）
+///
+/// 画面上每一行（一个点高）是一条，取没弯之前纸上对应的那一条：越往上取得越厚（压得越扁），也略微收窄，
+/// 拼起来就是贴在圆柱上的样子。每一条叠三层：
+/// - 纸：跟着正文走（颗粒、纸的上沿都随滚动），
+/// - 光：钉在窗口上（台灯的光斑、顶上那段暗），
+/// - 字：跟着正文走。
+/// 纸和字都是比需要的范围多画了上下一段的缓存图，滚动时只改每一条取图的位置，不用重画。
 final class CurlView: NSView {
+    private struct Row {
+        /// 这一行取的是弯曲区顶上往下 top 到 bottom 这一条（没弯之前的纸上，点）。
+        var top: CGFloat
+        var bottom: CGFloat
+        var paper: CALayer
+        var light: CALayer
+        var text: CALayer
+    }
+
     private let root = CALayer()
-    private var strips: [CALayer] = []
+    private var rows: [Row] = []
     private var builtFor: CurlGeometry?
     private var builtWidth: CGFloat = 0
+
+    /// 没弯之前，弯曲区那一段纸有多高。
+    private(set) var sourceHeight: CGFloat = 1
+    private var paperCache: (top: CGFloat, height: CGFloat) = (0, 1)
+    private var textCache: (top: CGFloat, height: CGFloat) = (0, 1)
+    /// 弯曲区顶上那一行在正文里的位置。
+    private var regionTop: CGFloat = 0
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -110,48 +130,103 @@ final class CurlView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// - Parameters:
-    ///   - image: 没弯之前的画面，从卷到最上面的那一行一直到折弯线，和视图等宽。
-    ///   - flipped: 这张图是不是上下颠倒着存的。
-    func update(image: CGImage?, curl: CurlGeometry, flipped: Bool) {
+    func configure(curl: CurlGeometry) {
+        guard builtFor != curl || builtWidth != bounds.width else { return }
+        builtFor = curl
+        builtWidth = bounds.width
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        if builtFor != curl || builtWidth != bounds.width {
-            rebuild(curl: curl, flipped: flipped)
+        rows.forEach { $0.paper.superlayer?.removeFromSuperlayer() }
+        rows = []
+        sourceHeight = curl.radius * CurlGeometry.maxAngle
+        func arc(_ up: CGFloat) -> CGFloat { curl.radius * asin(min(max(up, 0) / curl.radius, 1)) }
+        let still: [String: CAAction] = [
+            "contents": NSNull(), "contentsRect": NSNull(), "bounds": NSNull(), "position": NSNull(),
+        ]
+        for row in 0..<Int(curl.bendY.rounded(.up)) {
+            let upTop = curl.bendY - CGFloat(row)
+            let top = sourceHeight - min(arc(upTop), sourceHeight)
+            let bottom = sourceHeight - arc(max(upTop - 1, 0))
+            let angle = asin(min((upTop - 0.5) / curl.radius, 1))
+            let scale = CurlGeometry.depthRatio / (CurlGeometry.depthRatio + 1 - cos(angle))
+            let container = CALayer()
+            // 每条正好一个点高、落在整点上，和下面平的部分严丝合缝
+            container.frame = CGRect(
+                x: curl.centerX - bounds.width * scale / 2, y: CGFloat(row), width: bounds.width * scale, height: 1
+            )
+            container.actions = still
+            let layers = (0..<3).map { _ -> CALayer in
+                let layer = CALayer()
+                layer.frame = container.bounds
+                layer.contentsGravity = .resize
+                layer.minificationFilter = .trilinear
+                layer.actions = still
+                container.addSublayer(layer)
+                return layer
+            }
+            root.addSublayer(container)
+            rows.append(Row(top: top, bottom: bottom, paper: layers[0], light: layers[1], text: layers[2]))
         }
-        for strip in strips { strip.contents = image }
+        for row in rows {
+            row.light.contentsRect = CGRect(
+                x: 0, y: row.top / sourceHeight, width: 1, height: (row.bottom - row.top) / sourceHeight
+            )
+        }
         CATransaction.commit()
     }
 
-    private func rebuild(curl: CurlGeometry, flipped: Bool) {
-        builtFor = curl
-        builtWidth = bounds.width
-        strips.forEach { $0.removeFromSuperlayer() }
-        strips = []
-        let rows = Int(curl.bendY.rounded(.up))
-        let sourceHeight = curl.radius * CurlGeometry.maxAngle
-        // 纸上离折弯线多远（弧长）
-        func arc(_ up: CGFloat) -> CGFloat { curl.radius * asin(min(max(up, 0) / curl.radius, 1)) }
-        for row in 0..<rows {
-            let upTop = curl.bendY - CGFloat(row)
-            let upBottom = max(upTop - 1, 0)
-            let top = min(arc(upTop), sourceHeight), bottom = arc(upBottom)
-            let angle = asin(min((upTop - 0.5) / curl.radius, 1))
-            let scale = CurlGeometry.depthRatio / (CurlGeometry.depthRatio + 1 - cos(angle))
-            let strip = CALayer()
-            let y = (sourceHeight - top) / sourceHeight
-            let height = (top - bottom) / sourceHeight
-            strip.contentsRect = CGRect(x: 0, y: flipped ? 1 - y - height : y, width: 1, height: height)
-            // 每条多盖半个点，行与行之间不露缝
-            strip.frame = CGRect(
-                x: curl.centerX - bounds.width * scale / 2, y: CGFloat(row),
-                width: bounds.width * scale, height: 1.5
+    /// 纸的缓存图：正文坐标里从 `top` 开始、高 `height` 的一段。
+    func setPaper(_ image: CGImage?, top: CGFloat, height: CGFloat) {
+        paperCache = (top, height)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for row in rows { row.paper.contents = image }
+        CATransaction.commit()
+        scroll(to: regionTop)
+    }
+
+    /// 字的缓存图（透明底），坐标同上。
+    func setText(_ image: CGImage?, top: CGFloat, height: CGFloat) {
+        textCache = (top, height)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for row in rows { row.text.contents = image }
+        CATransaction.commit()
+        scroll(to: regionTop)
+    }
+
+    /// 光：弯曲区那一段（没弯之前）的光斑和暗，钉在窗口上。
+    func setLight(_ image: CGImage?) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for row in rows { row.light.contents = image }
+        CATransaction.commit()
+    }
+
+    /// 缓存图有没有盖住弯曲区现在要用的那一段。
+    func paperCovers(_ top: CGFloat) -> Bool {
+        top >= paperCache.top && top + sourceHeight <= paperCache.top + paperCache.height
+    }
+
+    func textCovers(_ top: CGFloat) -> Bool {
+        top >= textCache.top && top + sourceHeight <= textCache.top + textCache.height
+    }
+
+    /// 弯曲区顶上那一行现在对着正文的哪里。滚动时只改取图的位置。
+    func scroll(to top: CGFloat) {
+        regionTop = top
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for row in rows {
+            row.paper.contentsRect = CGRect(
+                x: 0, y: (top + row.top - paperCache.top) / paperCache.height,
+                width: 1, height: (row.bottom - row.top) / paperCache.height
             )
-            strip.contentsGravity = .resize
-            strip.minificationFilter = .trilinear
-            strip.actions = ["contents": NSNull()]
-            root.addSublayer(strip)
-            strips.append(strip)
+            row.text.contentsRect = CGRect(
+                x: 0, y: (top + row.top - textCache.top) / textCache.height,
+                width: 1, height: (row.bottom - row.top) / textCache.height
+            )
         }
+        CATransaction.commit()
     }
 }

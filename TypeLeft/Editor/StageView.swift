@@ -176,6 +176,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         addSubview(holder)
         addSubview(curlView)
         addSubview(curlShade)
+
         addSubview(carriage)
         textView.remapLocation = { [weak self] location in
             guard let self else { return location }
@@ -210,6 +211,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         needsLayout = true
         layoutSubtreeIfNeeded()
         trackCaret(animated: false)
+        invalidateCurl()
     }
 
     func focusText() {
@@ -329,12 +331,13 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         curlView.isHidden = !Self.curlEnabled
         curlShade.isHidden = !Self.curlEnabled
         curlShade.update(curl: curl, strength: lamp.isOn ? 0.5 : 0.4)
-        setNeedsCurlRefresh()
+        invalidateCurl()
     }
 
     /// 上半截的画面变了（打字、滚动、灯光、选区），弯上去的那一段要重拍。同一轮里只拍一次。
     private func setNeedsCurlRefresh() {
         guard Self.curlEnabled else { return }
+        curlLightValid = false
         if !curlRefreshPending {
             curlRefreshPending = true
             Task { [weak self] in
@@ -347,22 +350,125 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         curlFollowUp = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(340))
             guard !Task.isCancelled else { return }
+            // 停手以后把字也整个重画一遍，万一有判断漏掉的改动（替换、撤销）也能对上
+            self?.curlTextValid = false
             self?.refreshCurl()
         }
     }
 
+    /// 纸和字的缓存在弯曲区上下各多画这么高，滚动时在这个范围里只挪取图的位置。
+    private static let curlMargin: CGFloat = 360
+    private var curlTextValid = false
+    private var curlPaperValid = false
+    private var curlLightValid = false
+    /// 改动从正文的哪个字开始（还没检查是否影响弯曲区）。
+    private var pendingEditLocation: Int?
+    /// 上次画字以后，改过的地方最靠上到哪里（正文坐标）。它卷进弯曲区时才需要重画。
+    private var curlTextDirtyTop: CGFloat = .infinity
+
+    /// 弯曲区顶上那一行，在正文视图里的 y。
+    private var curlRegionTop: CGFloat {
+        let textOrigin = textView.convert(NSPoint.zero, to: holder)
+        return overhang - curl.overhang - textOrigin.y
+    }
+
+    /// 弯上去那一段。字直接按排版画（不拍正文视图——滑得快时，刚滚进来的字它还没画，拍出来会错位），
+    /// 纸用颗粒贴图画，光斑单独一层钉在窗口上。纸和字画成带余量的缓存，滚动时只挪位置。
     private func refreshCurl() {
-        guard Self.curlEnabled, window != nil, curl.bendY > 1, let layer = holder.layer else { return }
-        holder.displayIfNeeded()
-        let scale = window?.backingScaleFactor ?? 2
-        // 要拍的范围：从卷到最上面的那一行，到折弯线（在纸那一层的坐标里）
-        let sourceTop = overhang - curl.overhang
-        let size = CGSize(width: bounds.width, height: curl.radius * CurlGeometry.maxAngle)
-        let image = Draw.image(size: size, scale: scale) { context in
-            context.translateBy(x: 0, y: -sourceTop)
-            layer.render(in: context)
+        guard Self.curlEnabled, window != nil, curl.bendY > 1 else { return }
+        if let location = pendingEditLocation {
+            pendingEditLocation = nil
+            curlTextDirtyTop = min(curlTextDirtyTop, editedLineTop(at: location))
         }
-        curlView.update(image: image, curl: curl, flipped: false)
+        curlView.configure(curl: curl)
+        let top = curlRegionTop
+        if curlTextDirtyTop < top + curlView.sourceHeight { curlTextValid = false }
+        let t0 = CACurrentMediaTime()
+        if !curlPaperValid || !curlView.paperCovers(top) { renderCurlPaper(top: top) }
+        let t1 = CACurrentMediaTime()
+        if !curlTextValid || !curlView.textCovers(top) { renderCurlText(top: top) }
+        let t2 = CACurrentMediaTime()
+        // 纸的上沿在弯曲区里的时候，光要按纸的轮廓重新裁
+        let paperEdgeInRegion = backdrop.paperTopEdge > overhang - curl.overhang - 40
+        if !curlLightValid || paperEdgeInRegion { renderCurlLight() }
+        curlView.scroll(to: top)
+        if UserDefaults.standard.bool(forKey: "TLDebugCurl") {
+            FileHandle.standardError.write(String(
+                format: "curl paper %.1f ms  text %.1f ms  light+scroll %.1f ms\n",
+                (t1 - t0) * 1000, (t2 - t1) * 1000, (CACurrentMediaTime() - t2) * 1000
+            ).data(using: .utf8)!)
+        }
+    }
+
+    private func renderCurlPaper(top: CGFloat) {
+        let margin = Self.curlMargin
+        let height = curlView.sourceHeight + margin * 2
+        let holderTop = top - margin + textView.convert(NSPoint.zero, to: holder).y
+        // 纸是糊的、又被压扁了，一倍分辨率就够
+        let image = Draw.image(size: CGSize(width: bounds.width, height: height), scale: 1) { context in
+            context.translateBy(x: 0, y: -holderTop)
+            backdrop.drawPaper(in: context)
+        }
+        curlView.setPaper(image, top: top - margin, height: height)
+        curlPaperValid = true
+    }
+
+    private func renderCurlText(top: CGFloat) {
+        guard let layoutManager = textView.layoutManager, let container = textView.textContainer else { return }
+        let margin = Self.curlMargin
+        let height = curlView.sourceHeight + margin * 2
+        let source = CGRect(
+            x: -textView.convert(NSPoint.zero, to: holder).x, y: top - margin, width: bounds.width, height: height
+        )
+        let containerOrigin = textView.textContainerOrigin
+        let glyphs = layoutManager.glyphRange(
+            forBoundingRectWithoutAdditionalLayout: source.offsetBy(dx: -containerOrigin.x, dy: -containerOrigin.y),
+            in: container
+        )
+        let labels = [titleLabel, placeholder].filter { !$0.isHidden && $0.frame.intersects(source) }
+        let scale = window?.backingScaleFactor ?? 2
+        let image = Draw.image(size: source.size, scale: scale) { context in
+            context.translateBy(x: -source.minX, y: -source.minY)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+            if glyphs.length > 0 {
+                layoutManager.drawGlyphs(forGlyphRange: glyphs, at: containerOrigin)
+            }
+            for label in labels {
+                label.attributedStringValue.draw(in: label.frame)
+            }
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        curlView.setText(image, top: source.minY, height: height)
+        curlTextValid = true
+        curlTextDirtyTop = .infinity
+    }
+
+    private func renderCurlLight() {
+        let sourceTop = overhang - curl.overhang
+        let image = Draw.image(size: CGSize(width: bounds.width, height: curlView.sourceHeight), scale: 1) { context in
+            context.translateBy(x: 0, y: -sourceTop)
+            backdrop.drawLight(in: context)
+        }
+        curlView.setLight(image)
+        curlLightValid = true
+    }
+
+    /// 改动所在那一行的顶（正文坐标）。
+    private func editedLineTop(at location: Int) -> CGFloat {
+        guard let layoutManager = textView.layoutManager, let storage = textView.textStorage,
+              storage.length > 0 else { return -.infinity }
+        let glyph = layoutManager.glyphIndexForCharacter(at: min(location, storage.length - 1))
+        let line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil, withoutAdditionalLayout: true)
+        return line.minY + textView.textContainerOrigin.y
+    }
+
+    /// 排版、章节、尺寸变了：弯曲区全部重画。
+    private func invalidateCurl() {
+        curlTextValid = false
+        curlPaperValid = false
+        curlLightValid = false
+        setNeedsCurlRefresh()
     }
 
     override func viewDidChangeBackingProperties() {
@@ -382,6 +488,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         relayout()
         layoutLabels()
         trackCaret(animated: false)
+        invalidateCurl()
     }
 
     private func applyAttributesToStorage() {
@@ -408,6 +515,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         )
         backdrop.setLamp(origin: backdropLampOrigin, duration: 0)
         curlShade.update(curl: curl, strength: lamp.isOn ? 0.5 : 0.4)
+        curlPaperValid = false
         setNeedsCurlRefresh()
         carriage.setStyle(material: look.material, charm: look.charm, isNight: lamp.isOn)
     }
@@ -520,7 +628,8 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
         let offset = scrollView.contentView.bounds.origin.y
         let paperTop = geometry.clipFrame.minY + geometry.topPad - Metrics.paperTopMargin - offset
         backdrop.setScroll(paperTop: paperTop + overhang, offset: offset)
-        setNeedsCurlRefresh()
+        // 滚动时当场重拍：弯上去的那一段和下面平的部分要在同一帧里更新，否则交接处会错开
+        refreshCurl()
         carriage.setScroll(offset)
     }
 
@@ -535,6 +644,9 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
     // MARK: NSTextViewDelegate
 
     func textDidChange(_ notification: Notification) {
+        if let location = (notification.object as? NSTextView)?.rangeForUserTextChange.location ?? Optional(0) {
+            pendingEditLocation = min(pendingEditLocation ?? location, location == NSNotFound ? 0 : location)
+        }
         updatePlaceholder()
         // 输入法组字过程中的拼音不算正文
         if !textView.hasMarkedText() {
@@ -580,6 +692,22 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate {
             // 把灯头和光斑的动画放慢到十几分之一，方便截到击打的中间过程
             carriage.layer?.speed = 0.07
             backdrop.layer?.speed = 0.07
+        }
+        if defaults.string(forKey: "TLScenario") == "scroll" {
+            // 像用户拨滚轮一样，一小步一小步往回滚，用来连拍看滚动中的画面
+            didStartAutoType = true
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(3000))
+                for _ in 0..<240 {
+                    guard let self else { return }
+                    let clip = scrollView.contentView
+                    let step = CGFloat(max(defaults.double(forKey: "TLScrollStep"), 2))
+                    clip.scroll(to: NSPoint(x: 0, y: max(clip.bounds.origin.y - step, 0)))
+                    scrollView.reflectScrolledClipView(clip)
+                    try? await Task.sleep(for: .milliseconds(16))
+                }
+            }
+            return
         }
         if defaults.string(forKey: "TLScenario") == "mouse" {
             // 往应用自己的事件队列里投鼠标事件，走和真实鼠标完全相同的路径：
