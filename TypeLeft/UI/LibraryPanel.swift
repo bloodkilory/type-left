@@ -98,7 +98,7 @@ struct LibraryPanel: View {
                     .contextMenu {
                         Button("重命名…") { beginRename(.book(book.id), current: book.title) }
                     }
-                Text("\(book.chapters.count) 章 · \(book.totalCount.formatted()) 字")
+                (Text("\(book.chapters.count) 章") + Text(verbatim: " · ") + Text("\(book.totalCount) 字"))
                     .font(Fonts.label(13))
                     .foregroundStyle(Theme.chromeDim)
             }
@@ -140,7 +140,7 @@ struct LibraryPanel: View {
             ForEach(Array(model.books.enumerated()), id: \.element.id) { offset, book in
                 LibraryRow(
                     number: offset + 1, title: book.title,
-                    detail: "\(book.chapters.count) 章", isCurrent: book.id == model.currentBookID
+                    detail: String(localized: "\(book.chapters.count) 章"), isCurrent: book.id == model.currentBookID
                 )
                 .contentShape(Rectangle())
                 .onTapGesture {
@@ -173,7 +173,7 @@ struct LibraryPanel: View {
             HStack(spacing: 6) {
                 Image(systemName: "plus")
                     .font(.system(size: 12, weight: .medium))
-                Text(isShowingShelf ? "新建一本书" : "新建章节")
+                Text(isShowingShelf ? "新建一本书" as LocalizedStringKey : "新建章节")
                     .font(Fonts.label(15))
             }
         }
@@ -215,9 +215,9 @@ struct LibraryPanel: View {
     private var deleteTitle: String {
         switch deleteTarget {
         case .book(let id):
-            "删除《\(model.books.first { $0.id == id }?.title ?? "")》和它的全部章节？"
+            String(localized: "删除《\(model.books.first { $0.id == id }?.title ?? "")》和它的全部章节？")
         case .chapter(let id):
-            "删除「\(model.currentBook?.chapters.first { $0.id == id }?.title ?? "")」？"
+            String(localized: "删除「\(model.currentBook?.chapters.first { $0.id == id }?.title ?? "")」？")
         case nil:
             ""
         }

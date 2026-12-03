@@ -12,6 +12,7 @@
 		0F09BBAB7969110076364575 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86BD1281F27C406B63EC8A3C /* Library.swift */; };
 		1822EBC3A06A341FE3086266 /* head_bamboo.png in Resources */ = {isa = PBXBuildFile; fileRef = 61B2A8746F0E21AFA6E7BCFD /* head_bamboo.png */; };
 		1BF36F6C92189E446D5A1AD6 /* EditorStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14EBCBD40A16550D03F8972F /* EditorStage.swift */; };
+		238102E534B8F6038DBBBCD2 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CAC85B345665386C082348B9 /* Localizable.xcstrings */; };
 		2B4B39B2302E7ABB11214B3B /* head_zircuti.png in Resources */ = {isa = PBXBuildFile; fileRef = 4EE495388BF3292FD831605E /* head_zircuti.png */; };
 		2CBAED31FE2CC35EFB8BD07B /* TypeSounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BF9470E567FB226C4EDFAD3 /* TypeSounds.swift */; };
 		2FF48C34D3C51C8091AB8262 /* AppearancePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D08D3A76211F13500D1D8D0 /* AppearancePanel.swift */; };
@@ -65,6 +66,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		0332777A25273BADB3B2F7EE /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		07522BCC6F0C50C89ED0FFFF /* paper_grain.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = paper_grain.png; sourceTree = "<group>"; };
 		0D08D3A76211F13500D1D8D0 /* AppearancePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearancePanel.swift; sourceTree = "<group>"; };
 		0EBD5FEDB297E1E988A9D902 /* TypeLeftTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TypeLeftTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -102,6 +104,7 @@
 		B6DB19172C14CE8FE72D12BD /* LibraryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStoreTests.swift; sourceTree = "<group>"; };
 		B78D46EB5F28B1D16541EA1F /* WordCounterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordCounterTests.swift; sourceTree = "<group>"; };
 		C54A174DC7B8892580BBA273 /* PaperBackdropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperBackdropView.swift; sourceTree = "<group>"; };
+		CAC85B345665386C082348B9 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		CCE669424E2816AD12A07A48 /* ControlBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlBar.swift; sourceTree = "<group>"; };
 		CE1AF5C61FF145A98C6FA140 /* TypeLeftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypeLeftApp.swift; sourceTree = "<group>"; };
 		CFB6902ED15D8955B75C7975 /* LibraryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPanel.swift; sourceTree = "<group>"; };
@@ -234,6 +237,7 @@
 			isa = PBXGroup;
 			children = (
 				92A1E8D37C3E0AB8E19BA728 /* Assets.xcassets */,
+				CAC85B345665386C082348B9 /* Localizable.xcstrings */,
 				BCA075A221EC2A794FB574B8 /* Heads */,
 				7CA41BB4DAD66918E621E712 /* InfoPlist.strings */,
 				BD25D797D9C4376EB46BD184 /* Paper */,
@@ -313,6 +317,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				en,
 				"zh-Hans",
 			);
 			mainGroup = AF6451253272A3593F9D2613;
@@ -335,6 +340,7 @@
 			files = (
 				4E30238D17A578A590DDA69D /* Assets.xcassets in Resources */,
 				50D8C27BB183D856906033F2 /* InfoPlist.strings in Resources */,
+				238102E534B8F6038DBBBCD2 /* Localizable.xcstrings in Resources */,
 				DC094044E7656F9EA89C5AE2 /* charm_bell.png in Resources */,
 				4EB98ADFB6619D1D588DFAC2 /* charm_ginkgo.png in Resources */,
 				FC9D5B8ECB64E0E31756868E /* charm_moon.png in Resources */,
@@ -412,6 +418,7 @@
 		7CA41BB4DAD66918E621E712 /* InfoPlist.strings */ = {
 			isa = PBXVariantGroup;
 			children = (
+				0332777A25273BADB3B2F7EE /* en */,
 				8F35460FA616548EF7D8988B /* zh-Hans */,
 			);
 			name = InfoPlist.strings;

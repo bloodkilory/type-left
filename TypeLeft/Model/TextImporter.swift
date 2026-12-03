@@ -172,9 +172,14 @@ nonisolated enum TextImporter {
         return headingPattern.firstMatch(in: line, range: range) != nil
     }
 
+    /// 没有任何章节标题时整篇的标题。
+    static var bodyTitle: String { String(localized: "正文") }
+    /// 第一个章节标题之前那段内容（简介、题记）的标题。
+    static var prefaceTitle: String { String(localized: "序") }
+
     /// 按“第X章”“楔子”“Chapter 3”这类标题行拆成章节。一个标题都没有就整篇算一章。
     /// 第一个标题之前如果有正文（简介、题记），单独成一章。
-    static func splitChapters(_ text: String, fallbackTitle: String = "正文") -> [Chapter] {
+    static func splitChapters(_ text: String, fallbackTitle: String = TextImporter.bodyTitle) -> [Chapter] {
         var chapters: [Chapter] = []
         var title: String?
         var body: [String] = []
@@ -202,7 +207,7 @@ nonisolated enum TextImporter {
         if chapters.isEmpty { return [Chapter(title: fallbackTitle, body: "")] }
         // 没有标题的那一章：整篇只有它就用默认名，否则是开头的简介
         if chapters[0].title.isEmpty {
-            chapters[0].title = chapters.count == 1 ? fallbackTitle : "序"
+            chapters[0].title = chapters.count == 1 ? fallbackTitle : prefaceTitle
         }
         return chapters
     }
@@ -225,7 +230,7 @@ nonisolated enum TextImporter {
     /// 第一个章节标题之前的内容（或者没有章节标题时的开头），第一行如果是短短一行、不像句子，就是书名：
     /// 拿出来当书名，不留在正文里；书名后面要是只剩“作者：某某”这类信息行，也不单独成章。
     static func takeBookTitle(from chapters: inout [Chapter]) -> String? {
-        guard let first = chapters.first, first.title == "序" || (chapters.count == 1 && first.title == "正文") else {
+        guard let first = chapters.first, first.title == prefaceTitle || (chapters.count == 1 && first.title == bodyTitle) else {
             return nil
         }
         var lines = first.body.components(separatedBy: "\n")

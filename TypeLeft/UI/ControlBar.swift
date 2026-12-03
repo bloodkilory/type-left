@@ -41,7 +41,7 @@ struct ControlBar: View {
 }
 
 private struct SliderGroup: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     @Binding var index: Int
 
@@ -157,9 +157,9 @@ private struct DayNightToggle: View {
             .frame(width: 30, height: 30)
         }
         .buttonStyle(TextButtonStyle())
-        .help(isNight ? "切换到白天" : "切换到黑夜")
+        .help(isNight ? Text("切换到白天") : Text("切换到黑夜"))
         .accessibilityLabel("黑夜模式")
-        .accessibilityValue(isNight ? "开" : "关")
+        .accessibilityValue(isNight ? Text("开") : Text("关"))
     }
 }
 

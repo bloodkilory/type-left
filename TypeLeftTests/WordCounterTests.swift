@@ -54,14 +54,14 @@ struct TextImporterTests {
     @Test func 按标题拆章() {
         let text = "简介：一个雨夜的故事。\n\n第一章 雨夜\n　　雨是后半夜落下来的。\n\n第二章　渡口\n　　船到岸了。\n楔子\n很多年以后。"
         let chapters = TextImporter.splitChapters(TextImporter.format(text))
-        #expect(chapters.map(\.title) == ["序", "第一章 雨夜", "第二章 渡口", "楔子"])
+        #expect(chapters.map(\.title) == [TextImporter.prefaceTitle, "第一章 雨夜", "第二章 渡口", "楔子"])
         #expect(chapters[1].body == "雨是后半夜落下来的。")
         #expect(chapters[3].body == "很多年以后。")
     }
 
     @Test func 没有标题就整篇一章() {
         let chapters = TextImporter.splitChapters("只有一段话。")
-        #expect(chapters == [TextImporter.Chapter(title: "正文", body: "只有一段话。")])
+        #expect(chapters == [TextImporter.Chapter(title: TextImporter.bodyTitle, body: "只有一段话。")])
     }
 
     @Test func 识别GB18030编码() throws {
@@ -91,13 +91,43 @@ struct TextImporterTests {
     @Test func 书名后面有简介就留作序() throws {
         let imported = try #require(TextImporter.importFile(Data("渡口旧事\n这是一个关于雨夜和一封没寄出的信的故事。\n第一章 雨夜\n雨落下来。".utf8)))
         #expect(imported.title == "渡口旧事")
-        #expect(imported.chapters.map(\.title) == ["序", "第一章 雨夜"])
+        #expect(imported.chapters.map(\.title) == [TextImporter.prefaceTitle, "第一章 雨夜"])
         #expect(imported.chapters[0].body == "这是一个关于雨夜和一封没寄出的信的故事。")
     }
 
     @Test func 开头就是句子的不当书名() throws {
         let imported = try #require(TextImporter.importFile(Data("那年冬天特别冷。\n第一章 雨夜\n雨落下来。".utf8)))
         #expect(imported.title == nil)
-        #expect(imported.chapters.map(\.title) == ["序", "第一章 雨夜"])
+        #expect(imported.chapters.map(\.title) == [TextImporter.prefaceTitle, "第一章 雨夜"])
+    }
+}
+
+struct LocalizationTests {
+    private let english = Locale(identifier: "en")
+
+    /// 不看当前系统语言，直接按英文查译文，确认翻译没缺、单复数对。
+    private func inEnglish(_ key: String.LocalizationValue) -> String {
+        String(localized: LocalizedStringResource(key, locale: english, bundle: .main))
+    }
+
+    @Test func 默认书名和章节名有英文() {
+        #expect(inEnglish("未命名小说") == "Untitled Novel")
+        #expect(inEnglish("第\(2)章") == "Chapter 2")
+        #expect(inEnglish("序") == "Preface")
+        #expect(inEnglish("正文") == "Text")
+    }
+
+    @Test func 英文分单复数() {
+        #expect(inEnglish("\(1) 章") == "1 chapter")
+        #expect(inEnglish("\(3) 章") == "3 chapters")
+        #expect(inEnglish("\(1) 字") == "1 word")
+        #expect(inEnglish("\(12345) 字") == "12,345 words")
+        #expect(inEnglish("unit.word.one") == "word")
+        #expect(inEnglish("字") == "words")
+    }
+
+    @Test func 出错提示能拼成英文句子() {
+        let action = inEnglish("保存「\("第一章")」")
+        #expect(inEnglish("\(action)时出错：\("disk full")") == "Couldn't save “第一章”: disk full")
     }
 }

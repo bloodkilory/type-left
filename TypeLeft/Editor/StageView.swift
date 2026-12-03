@@ -94,7 +94,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate, NSTe
     private let textView: PaperTextView
     private let carriage = CarriageView()
     private let titleLabel = PassthroughLabel(labelWithString: "")
-    private let placeholder = PassthroughLabel(labelWithString: "从这里开始写")
+    private let placeholder = PassthroughLabel(labelWithString: String(localized: "从这里开始写"))
 
     private var geometry = Geometry()
     private var headX: CGFloat = 0
@@ -957,7 +957,7 @@ final class StageView: NSView, NSTextViewDelegate, NSLayoutManagerDelegate, NSTe
                     return nil
                 }
                 var report = "menu item not found\n"
-                if let item = find("查找…", in: NSApp.mainMenu), let action = item.action {
+                if let item = find("查找…", in: NSApp.mainMenu) ?? find("Find…", in: NSApp.mainMenu), let action = item.action {
                     let handled = NSApp.sendAction(action, to: textView, from: item)
                     report = "action \(NSStringFromSelector(action))  tag \(item.tag)  handled \(handled)\n"
                 }

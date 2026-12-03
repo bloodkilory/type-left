@@ -84,7 +84,9 @@ struct LibraryStoreTests {
         model.flushSave()
         let book = try #require(model.currentBook)
         let text = try model.store.exportText(for: book)
-        #expect(text == "未命名小说\n\n第一章\n\n甲章正文\n\n\n第二章\n\n乙章正文\n")
+        // 默认书名、章节名随界面语言变
+        let expected = "\(AppModel.untitledBookTitle)\n\n\(AppModel.chapterTitle(1))\n\n甲章正文\n\n\n\(AppModel.chapterTitle(2))\n\n乙章正文\n"
+        #expect(text == expected)
     }
 }
 

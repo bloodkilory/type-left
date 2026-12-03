@@ -22,6 +22,8 @@ targets:
       path: TypeLeft/Info.plist
       properties:
         CFBundleDisplayName: $(PRODUCT_NAME)
+        # 系统语言不是简体中文也不是英文时（包括繁体中文），界面用英文
+        CFBundleDevelopmentRegion: en
         LSApplicationCategoryType: public.app-category.productivity
         # 能从访达“打开方式”或拖到图标上打开 txt；排在候选里，不抢默认打开方式
         CFBundleDocumentTypes:

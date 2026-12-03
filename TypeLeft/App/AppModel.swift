@@ -120,7 +120,7 @@ final class AppModel {
         books = store.loadBooks()
         index = store.loadIndex()
         if books.isEmpty {
-            let book = makeBook(title: "未命名小说")
+            let book = makeBook(title: Self.untitledBookTitle)
             books = [book]
             index.bookOrder = [book.id]
             do {
@@ -323,8 +323,10 @@ final class AppModel {
         do { try store.saveIndex(index) } catch { report(error, doing: "保存书架") }
     }
 
-    private func report(_ error: Error, doing what: String) {
-        errorMessage = "\(what)时出错：\(error.localizedDescription)"
+    /// - Parameter what: 正在做的事，例如“保存「第一章」”。英文里接在 “Couldn't” 后面。
+    private func report(_ error: Error, doing what: String.LocalizationValue) {
+        let action = String(localized: what)
+        errorMessage = String(localized: "\(action)时出错：\(error.localizedDescription)")
     }
 
     var isShowingError: Bool {
@@ -344,7 +346,7 @@ final class AppModel {
 
     func addBook() {
         guard flushSave() else { return }
-        let book = makeBook(title: "未命名小说")
+        let book = makeBook(title: Self.untitledBookTitle)
         books.append(book)
         index.bookOrder = books.map(\.id)
         saveBook(book)
@@ -406,7 +408,7 @@ final class AppModel {
         }
         books.remove(at: i)
         if books.isEmpty {
-            let book = makeBook(title: "未命名小说")
+            let book = makeBook(title: Self.untitledBookTitle)
             books = [book]
             saveBook(book)
         }
@@ -425,7 +427,14 @@ final class AppModel {
         ChapterMeta(id: UUID(), title: Self.chapterTitle(number), count: 0, updatedAt: Date())
     }
 
+    /// 新书的默认书名。
+    static var untitledBookTitle: String { String(localized: "未命名小说") }
+
+    /// 新章节的默认标题：中文界面是“第一章”，英文界面是“Chapter 1”。
     static func chapterTitle(_ number: Int) -> String {
+        guard Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true else {
+            return String(localized: "第\(number)章")
+        }
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "zh_Hans_CN")
         formatter.numberStyle = .spellOut
@@ -507,7 +516,7 @@ final class AppModel {
         panel.allowedContentTypes = [.plainText, .text]
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.message = "选择要打开的文本文件。会导入成一本新书并自动整理排版，原文件不会改动。"
+        panel.message = String(localized: "选择要打开的文本文件。会导入成一本新书并自动整理排版，原文件不会改动。")
         guard panel.runModal() == .OK else { return }
         importTextFiles(panel.urls)
     }
@@ -520,11 +529,11 @@ final class AppModel {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             guard let data = try? Data(contentsOf: url) else {
-                errorMessage = "打不开「\(url.lastPathComponent)」。"
+                errorMessage = String(localized: "打不开「\(url.lastPathComponent)」。")
                 continue
             }
             guard let parsed = TextImporter.importFile(data) else {
-                errorMessage = "认不出「\(url.lastPathComponent)」的文字编码，没有导入。"
+                errorMessage = String(localized: "认不出「\(url.lastPathComponent)」的文字编码，没有导入。")
                 continue
             }
             // 正文开头有书名就用它，没有才用文件名

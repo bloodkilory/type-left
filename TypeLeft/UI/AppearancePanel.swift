@@ -89,7 +89,7 @@ struct AppearancePanel: View {
 
 /// 一节：标题和当前选中项的名字在同一条基线上，下面是可选的格子。
 private struct PanelSection<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let detail: String
     @ViewBuilder let content: Content
 

@@ -36,7 +36,7 @@ nonisolated struct LampSettings: Codable, Equatable, Sendable {
     }
 
     var levelName: String {
-        level <= 3 ? "弱" : (level <= 7 ? "中" : "强")
+        level <= 3 ? String(localized: "弱") : (level <= 7 ? String(localized: "中") : String(localized: "强"))
     }
 
     var spreadIndex: Int {
@@ -61,9 +61,9 @@ nonisolated enum FontChoice: String, CaseIterable, Identifiable, Codable, Sendab
 
     var title: String {
         switch self {
-        case .typewriter: "打字机"
-        case .american: "美式打字机"
-        case .songti: "宋体"
+        case .typewriter: String(localized: "打字机")
+        case .american: String(localized: "美式打字机")
+        case .songti: String(localized: "宋体")
         }
     }
 
@@ -156,19 +156,19 @@ nonisolated enum HeadMaterial: String, CaseIterable, Identifiable, Codable, Send
 
     var title: String {
         switch self {
-        case .ink: "墨黑"
-        case .celadon: "青瓷"
-        case .lacquer: "朱漆"
-        case .porcelain: "青花"
-        case .walnut: "胡桃木"
-        case .brass: "黄铜"
-        case .bamboo: "竹编"
-        case .moonwhite: "月白"
-        case .micarta: "西屋卡塔米"
+        case .ink: String(localized: "墨黑")
+        case .celadon: String(localized: "青瓷")
+        case .lacquer: String(localized: "朱漆")
+        case .porcelain: String(localized: "青花")
+        case .walnut: String(localized: "胡桃木")
+        case .brass: String(localized: "黄铜")
+        case .bamboo: String(localized: "竹编")
+        case .moonwhite: String(localized: "月白")
+        case .micarta: String(localized: "西屋卡塔米")
         case .ultem: "PEI"
-        case .zircuti: "锆马"
-        case .timascus: "钛马"
-        case .superconductor: "超导"
+        case .zircuti: String(localized: "锆马")
+        case .timascus: String(localized: "钛马")
+        case .superconductor: String(localized: "超导")
         }
     }
 
@@ -188,11 +188,11 @@ nonisolated enum Charm: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .none: "不挂"
-        case .tassel: "流苏"
-        case .bell: "铜铃"
-        case .ginkgo: "银杏叶"
-        case .moon: "月牙"
+        case .none: String(localized: "不挂")
+        case .tassel: String(localized: "流苏")
+        case .bell: String(localized: "铜铃")
+        case .ginkgo: String(localized: "银杏叶")
+        case .moon: String(localized: "月牙")
         }
     }
 }
@@ -209,11 +209,11 @@ nonisolated enum PaperTone: String, CaseIterable, Identifiable, Codable, Sendabl
 
     var title: String {
         switch self {
-        case .cream: "米白"
-        case .white: "素白"
-        case .green: "豆青"
-        case .pink: "藕粉"
-        case .kraft: "牛皮纸"
+        case .cream: String(localized: "米白")
+        case .white: String(localized: "素白")
+        case .green: String(localized: "豆青")
+        case .pink: String(localized: "藕粉")
+        case .kraft: String(localized: "牛皮纸")
         }
     }
 

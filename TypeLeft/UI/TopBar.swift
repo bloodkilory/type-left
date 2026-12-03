@@ -40,7 +40,8 @@ private struct CounterButton: View {
                 Text(model.count.formatted())
                     .font(Fonts.mono(16))
                     .monospacedDigit()
-                Text("字")
+                // 只是单位：英文分单复数，系统要求单复数的写法里带上数字，所以拆成两条
+                Text(model.count == 1 ? "unit.word.one" : "字" as LocalizedStringKey)
                     .font(Fonts.label(14))
                     .opacity(0.7)
             }
@@ -58,9 +59,9 @@ private struct StatsPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            StatRow(label: "本章", value: "\(model.count.formatted()) 字")
-            StatRow(label: "全书", value: "\(bookTotal.formatted()) 字")
-            StatRow(label: "章节", value: "\(model.currentBook?.chapters.count ?? 1) 章")
+            StatRow(label: "本章", value: String(localized: "\(model.count) 字"))
+            StatRow(label: "全书", value: String(localized: "\(bookTotal) 字"))
+            StatRow(label: "章节", value: String(localized: "\(model.currentBook?.chapters.count ?? 1) 章"))
         }
         .padding(16)
         .frame(width: 200)
@@ -75,7 +76,7 @@ private struct StatsPopover: View {
 }
 
 private struct StatRow: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String
 
     var body: some View {
