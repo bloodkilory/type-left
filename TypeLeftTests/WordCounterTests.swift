@@ -107,7 +107,8 @@ struct LocalizationTests {
 
     /// 不看当前系统语言，直接按英文查译文，确认翻译没缺、单复数对。
     private func inEnglish(_ key: String.LocalizationValue) -> String {
-        String(localized: LocalizedStringResource(key, locale: english, bundle: .main))
+        let bundleURL = Bundle.main.url(forResource: "en", withExtension: "lproj") ?? Bundle.main.bundleURL
+        return String(localized: LocalizedStringResource(key, locale: english, bundle: .atURL(bundleURL)))
     }
 
     @Test func 默认书名和章节名有英文() {
