@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Type Left — 免费开源的打字机风格 macOS 小说写作应用</title>
+  <meta name="description" content="Type Left 是一款免费开源（GPL-3.0）的 macOS 打字机风格小说写作应用。没有光标，打字头把字敲在会卷曲的纸面上，夜里有一盏跟着打字头移动的台灯；内置 13 种灯头材质、4 种晃动挂饰、5 种纸色、自动保存与 txt 智能拆章。">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#161618">
+
+  <link rel="canonical" href="https://bloodkilory.github.io/type-left/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bloodkilory.github.io/type-left/">
+  <link rel="alternate" hreflang="en" href="https://bloodkilory.github.io/type-left/en/">
+  <link rel="alternate" hreflang="x-default" href="https://bloodkilory.github.io/type-left/en/">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Type Left">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Type Left — 打字机风格的 macOS 小说写作应用">
+  <meta property="og:description" content="没有光标，只有向上击打落字的打字头、向后卷曲的纸页和追着文字移动的台灯。GPL-3.0 开源免费，原生 Swift 构建。">
+  <meta property="og:url" content="https://bloodkilory.github.io/type-left/">
+  <meta property="og:image" content="https://bloodkilory.github.io/type-left/assets/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Type Left 打字机风格 macOS 小说写作应用预览">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Type Left — 打字机风格的 macOS 小说写作应用">
+  <meta name="twitter:description" content="没有光标，打字头把字打在纸上，夜里台灯跟着你移动。13 种材质、4 种挂饰、5 种纸色，开源免费。">
+  <meta name="twitter:image" content="https://bloodkilory.github.io/type-left/assets/og-preview.png">
+
+  <link rel="stylesheet" href="assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Type Left",
+        "alternateName": "Type Left for macOS",
+        "url": "https://bloodkilory.github.io/type-left/",
+        "downloadUrl": "https://github.com/bloodkilory/type-left/releases/download/v0.1.0/Type-Left-0.1.0-universal.dmg",
+        "softwareVersion": "0.1.0",
+        "fileSize": "5.6 MB",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "macOS 15.0 or later (Apple Silicon & Intel Universal)",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "image": "https://bloodkilory.github.io/type-left/assets/og-preview.png",
+        "description": "免费开源（GPL-3.0）的打字机风格 macOS 小说写作应用：没有光标，打字头击打落字，纸张上半截卷在滚筒上，夜间台灯随打字头移动。",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "bloodkilory",
+          "url": "https://github.com/bloodkilory"
+        },
+        "featureList": [
+          "无光标打字机交互，打字头击打落字，纸张上半截随滚动自然向后卷曲",
+          "黑夜模式随打字头移动的台灯，亮度、扩散角度与照射范围可调",
+          "13 种灯头材质、4 种物理晃动挂饰与 5 种纸张色调自由搭配",
+          "书与章节两级纯文本本地书库，自动保存并每日首存留旧稿",
+          "打开或拖入 txt 自动识别编码（UTF-8 / GB18030 / UTF-16 / Big5）并按章节标题拆章",
+          "合成机械击键声、空格声与回车声，简体中文与英文双语界面"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "书稿保存在哪里？会不会被锁在私有格式里？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "所有书稿都保存在本地 ~/Library/Application Support/TypeLeft，每一章都是干净的纯文本文件，目录结构存在对应书籍文件夹的 book.json 里。你可以随时通过菜单「文件 → 在 Finder 中显示书稿」打开，也可导出单章或全书为 txt。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "首次打开提示无法验证开发者怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "v0.1.0 安装包已使用 Developer ID 证书签名，暂未经过 Apple 公证。如首次打开被系统拦截，只需前往「系统设置 → 隐私与安全性」点击「仍要打开」即可。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "打开现有 txt 小说会修改原文件吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不会。导入时会复制到应用书稿目录，自动识别编码（UTF-8、GBK/GB18030、UTF-16、Big5）、整理段落与标点并按章节标题拆章，原始 txt 文件保持不变。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "支持 Apple Silicon 和 Intel Mac 吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "支持。Type-Left-0.1.0-universal.dmg 内含 arm64 与 x86_64 双架构原生二进制，适用于 macOS 15 及更新系统。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <img src="assets/icon.png" alt="Type Left 图标">
+        <span>Type Left</span>
+        <span class="brand-ver squircle-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#workbench">外观试搭</a>
+        <a href="#screenshots">实机截图</a>
+        <a href="#features">特点</a>
+        <a href="#shortcuts">快捷键</a>
+        <a href="#install">下载</a>
+        <a href="#faq">常见问题</a>
+        <a href="https://github.com/bloodkilory/type-left">GitHub</a>
+        <a class="lang-switch squircle-badge" href="en/" hreflang="en">English</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="border-top: none;">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow squircle-badge">
+            <span class="eyebrow-dot circle-el"></span>
+            <span>原生 Swift · GPL-3.0 开源免费</span>
+          </div>
+          <h1>没有光标，<br>只有落笔的一盏灯。</h1>
+          <p class="hero-desc">
+            Type Left 是一个为写小说而做的打字机风格 macOS 写作应用。位置由打字头来指：每敲一个字，它向上把字“打”在纸上，再滑到下一格；写满一行，纸页上半截像卷在滚筒上一样向后弯过去。
+          </p>
+          <div class="cta-row">
+            <a class="btn-primary squircle-button" href="https://github.com/bloodkilory/type-left/releases/download/v0.1.0/Type-Left-0.1.0-universal.dmg">
+              下载 v0.1.0 通用版 (.dmg)
+            </a>
+            <a class="btn-secondary squircle-button" href="https://github.com/bloodkilory/type-left">
+              查看源码
+            </a>
+          </div>
+          <div class="spec-strip">
+            <span>macOS 15+</span>
+            <span>Apple Silicon &amp; Intel</span>
+            <span>5.6 MB</span>
+            <span>纯本地保存</span>
+          </div>
+        </div>
+
+        <div class="hero-stage squircle-panel">
+          <img src="screenshot-night.jpg" alt="Type Left 黑夜模式实机截图：朱漆灯头与流苏挂饰，温暖的台灯照亮卷曲纸面">
+          <div class="stage-caption">
+            <span>黑夜模式 · 朱漆灯头 + 流苏</span>
+            <span>绿灯常亮 = 已保存</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workbench">
+      <div class="container">
+        <div class="section-kicker">Interactive Preview</div>
+        <h2>挑一副顺眼的灯头、挂饰和纸</h2>
+        <p class="section-lead">
+          下面是应用里真实使用的实物贴图。点一下材质、挂饰或纸色，或者切换白天和黑夜模式，看看书桌上的感觉（在真正的应用里，挂饰还会跟着打字和滚纸轻轻晃动）。
+        </p>
+
+        <div class="workbench">
+          <div class="wb-stage squircle-panel" id="wb-stage" data-mode="night" data-asset-base="assets/heads/">
+            <div class="wb-mode-bar">
+              <button type="button" class="wb-mode-btn squircle-badge active" data-mode="night" aria-pressed="true">黑夜</button>
+              <button type="button" class="wb-mode-btn squircle-badge" data-mode="day" aria-pressed="false">白天</button>
+            </div>
+
+            <div class="wb-sheet" id="wb-sheet" style="--paper-day: #e7e0ce;">
+              <div class="wb-curl-shade"></div>
+              <div class="wb-paper-text">
+                <div class="wb-chapter">第一章</div>
+                <p>雨是后半夜落下来的。阿榆醒的时候，檐下那盏灯还亮着，光晕里有细细的水线。</p>
+                <p>她披衣坐到桌前，把昨天没写完的那页纸重新卷进打字机。</p>
+              </div>
+              <div class="wb-night-mask"></div>
+            </div>
+
+            <div class="wb-carriage">
+              <div class="wb-lamp-cone"></div>
+              <img class="wb-tbar" src="assets/heads/tbar.png" alt="导字板">
+              <img class="wb-rail" src="assets/heads/rail.png" alt="金属滑轨">
+              <div class="wb-head-wrap">
+                <img class="wb-head-img" id="wb-head-img" src="assets/heads/head_lacquer.png" alt="朱漆灯头">
+                <div class="wb-head-ink" id="wb-head-ink" hidden></div>
+                <div class="wb-leds" aria-hidden="true">
+                  <span class="wb-led saved circle-el"></span>
+                  <span class="wb-led mode circle-el"></span>
+                </div>
+              </div>
+              <img class="wb-charm" id="wb-charm" src="assets/heads/charm_tassel.png" alt="流苏挂饰">
+            </div>
+          </div>
+
+          <div class="wb-controls squircle-panel">
+            <div>
+              <div class="wb-group-head">
+                <span class="wb-group-title">灯头材质（13 种）</span>
+                <span class="wb-group-value" id="wb-mat-label">朱漆</span>
+              </div>
+              <div class="mat-grid">
+                <button type="button" class="mat-btn squircle-button" data-mat="ink" data-name="墨黑" aria-pressed="false"><span class="mat-ink-swatch"></span><span>墨黑</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="celadon" data-name="青瓷" aria-pressed="false"><img src="assets/heads/head_celadon.png" alt="青瓷"><span>青瓷</span></button>
+                <button type="button" class="mat-btn squircle-button active" data-mat="lacquer" data-name="朱漆" aria-pressed="true"><img src="assets/heads/head_lacquer.png" alt="朱漆"><span>朱漆</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="porcelain" data-name="青花" aria-pressed="false"><img src="assets/heads/head_porcelain.png" alt="青花"><span>青花</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="walnut" data-name="胡桃木" aria-pressed="false"><img src="assets/heads/head_walnut.png" alt="胡桃木"><span>胡桃木</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="brass" data-name="黄铜" aria-pressed="false"><img src="assets/heads/head_brass.png" alt="黄铜"><span>黄铜</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="bamboo" data-name="竹编" aria-pressed="false"><img src="assets/heads/head_bamboo.png" alt="竹编"><span>竹编</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="moonwhite" data-name="月白" aria-pressed="false"><img src="assets/heads/head_moonwhite.png" alt="月白"><span>月白</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="micarta" data-name="西屋卡塔米" aria-pressed="false"><img src="assets/heads/head_micarta.png" alt="西屋卡塔米"><span>卡塔米</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="ultem" data-name="PEI" aria-pressed="false"><img src="assets/heads/head_ultem.png" alt="PEI"><span>PEI</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="zircuti" data-name="锆马" aria-pressed="false"><img src="assets/heads/head_zircuti.png" alt="锆马"><span>锆马</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="timascus" data-name="钛马" aria-pressed="false"><img src="assets/heads/head_timascus.png" alt="钛马"><span>钛马</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="superconductor" data-name="超导" aria-pressed="false"><img src="assets/heads/head_superconductor.png" alt="超导"><span>超导</span></button>
+              </div>
+            </div>
+
+            <div>
+              <div class="wb-group-head">
+                <span class="wb-group-title">挂饰（4 种 + 无）</span>
+                <span class="wb-group-value" id="wb-charm-label">流苏</span>
+              </div>
+              <div class="charm-row">
+                <button type="button" class="charm-btn squircle-button" data-charm="none" data-name="不挂" aria-pressed="false"><span>无</span></button>
+                <button type="button" class="charm-btn squircle-button active" data-charm="tassel" data-name="流苏" aria-pressed="true"><img src="assets/heads/charm_tassel.png" alt="流苏"></button>
+                <button type="button" class="charm-btn squircle-button" data-charm="bell" data-name="铜铃" aria-pressed="false"><img src="assets/heads/charm_bell.png" alt="铜铃"></button>
+                <button type="button" class="charm-btn squircle-button" data-charm="ginkgo" data-name="银杏叶" aria-pressed="false"><img src="assets/heads/charm_ginkgo.png" alt="银杏叶"></button>
+                <button type="button" class="charm-btn squircle-button" data-charm="moon" data-name="月牙" aria-pressed="false"><img src="assets/heads/charm_moon.png" alt="月牙"></button>
+              </div>
+            </div>
+
+            <div>
+              <div class="wb-group-head">
+                <span class="wb-group-title">纸张色调（5 种）</span>
+                <span class="wb-group-value" id="wb-paper-label">米白</span>
+              </div>
+              <div class="paper-row">
+                <button type="button" class="paper-btn circle-el active" data-color="#e7e0ce" data-name="米白" aria-label="米白" aria-pressed="true"><span class="paper-dot circle-el" style="background:#e7e0ce;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#e3e3df" data-name="素白" aria-label="素白" aria-pressed="false"><span class="paper-dot circle-el" style="background:#e3e3df;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#d5e1cb" data-name="豆青" aria-label="豆青" aria-pressed="false"><span class="paper-dot circle-el" style="background:#d5e1cb;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#ebd6d1" data-name="藕粉" aria-label="藕粉" aria-pressed="false"><span class="paper-dot circle-el" style="background:#ebd6d1;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#ceb692" data-name="牛皮纸" aria-label="牛皮纸" aria-pressed="false"><span class="paper-dot circle-el" style="background:#ceb692;"></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <div class="container">
+        <div class="section-kicker">Real Screenshots</div>
+        <h2>昼夜切换，实机界面一览</h2>
+        <p class="section-lead">
+          以下均为 macOS 实机截图。夜里只照亮正在写的这一行，白天整张纸均匀明亮；打字时底部控件会自动隐去，只留纸和字。
+        </p>
+
+        <div class="showcase-grid">
+          <article class="showcase-card squircle-card">
+            <a class="showcase-shot" href="screenshot-night.jpg">
+              <img src="screenshot-night.jpg" alt="Type Left 黑夜模式中文界面">
+            </a>
+            <div class="showcase-meta">
+              <div class="showcase-tag">NIGHT MODE · 简体中文</div>
+              <h3>黑夜台灯跟随打字头</h3>
+              <p>可自由调节灯光强度、扩散角度和照射范围；右上角安静显示本章字数，灯头上的绿灯亮起说明已写盘保存。</p>
+            </div>
+          </article>
+
+          <article class="showcase-card squircle-card">
+            <a class="showcase-shot" href="screenshot-day.jpg">
+              <img src="screenshot-day.jpg" alt="Type Left 白天模式与外观面板">
+            </a>
+            <div class="showcase-meta">
+              <div class="showcase-tag">DAY MODE · 外观面板</div>
+              <h3>白天纸面与外观定制</h3>
+              <p>整张纸铺满柔和日光，右侧展开外观面板可随时更换 13 种灯头材质、4 种晃动挂饰与 5 种纸张颜色。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-kicker">Features</div>
+        <h2>少而专注，写长篇需要的都在</h2>
+        <p class="section-lead">
+          没有花哨的 AI 按钮、大纲卡片墙或云同步账号，只把“坐下来安静把一章写完”这件事打磨舒服。
+        </p>
+
+        <div class="features-grid">
+          <div class="feature-card squircle-card">
+            <div class="feature-index">01</div>
+            <h3>没有光标的打字头</h3>
+            <p>每次击键，导字板向上“打”出字符再移向下一格；写满一行自动上卷，上方纸页像绕在滚筒上一样自然弯折。</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">02</div>
+            <h3>可调光台灯与日夜模式</h3>
+            <p>黑夜模式下台灯紧随打字头移动，强度、扩散角度和照射范围都能调；打字时底部按钮自动隐藏，抬头只剩纸面。</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">03</div>
+            <h3>书 → 章节两级目录</h3>
+            <p>新建、改名、拖动排序、删除都很顺手；中文按字数、英文按词数统计，支持导出单章或整本纯文本。</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">04</div>
+            <h3>稳妥的本地自动保存</h3>
+            <p>停手约一秒落盘，连续打字至少每 8 秒存一次；切章、切应用和退出时立即保存，每章每天首存前留一份旧稿备份。</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">05</div>
+            <h3>打开 txt 自动排版拆章</h3>
+            <p>支持菜单打开、拖进窗口或访达“打开方式”。自动识别 UTF-8、GB18030、UTF-16、Big5，整理段落标点并按章节标题拆章，不改原文件。</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">06</div>
+            <h3>合成机械打字声与双语</h3>
+            <p>内置实时合成的击键声、空格声和回车声，随时可在「写作」菜单里开关；完整支持简体中文和英文，跟随系统语言。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shortcuts">
+      <div class="container">
+        <div class="section-kicker">Shortcuts &amp; Storage</div>
+        <h2>常用快捷键与书稿位置</h2>
+        <p class="section-lead">
+          所有书稿以纯文本文件保存在 <code>~/Library/Application Support/TypeLeft</code>，每本书的目录写在各自的 <code>book.json</code> 中，菜单「文件 → 在 Finder 中显示书稿」可一键直达。
+        </p>
+
+        <div class="shortcuts-grid">
+          <div class="table-wrap squircle-card">
+            <table>
+              <thead>
+                <tr><th>快捷键</th><th>文件与书库</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><kbd>⌘N</kbd></td><td>新建章节</td></tr>
+                <tr><td><kbd>⇧⌘N</kbd></td><td>新建一本书</td></tr>
+                <tr><td><kbd>⌘O</kbd></td><td>打开文本文件（.txt 自动拆章）</td></tr>
+                <tr><td><kbd>⇧⌘E</kbd></td><td>导出全书为纯文本</td></tr>
+                <tr><td><kbd>⌃⌘S</kbd></td><td>打开或收起目录面板</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap squircle-card">
+            <table>
+              <thead>
+                <tr><th>快捷键</th><th>写作与视图</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><kbd>⌥⌘↑</kbd> / <kbd>↓</kbd></td><td>切换上一章 / 下一章</td></tr>
+                <tr><td><kbd>⌘L</kbd></td><td>切换黑夜 / 白天模式</td></tr>
+                <tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>放大 / 缩小字号（14–32 pt）</td></tr>
+                <tr><td><kbd>⌘0</kbd></td><td>恢复默认字号</td></tr>
+                <tr><td>写作菜单</td><td>开关打字声、段首缩进、更换材质/挂饰/字体</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="section-kicker">Download</div>
+        <h2>下载与安装</h2>
+        <p class="section-lead">需要 macOS 15.0 或更新版本，安装包内含 Apple Silicon 与 Intel 双架构原生二进制。</p>
+
+        <div class="install-box squircle-panel">
+          <ol class="install-steps">
+            <li>下载 <a href="https://github.com/bloodkilory/type-left/releases/download/v0.1.0/Type-Left-0.1.0-universal.dmg">Type-Left-0.1.0-universal.dmg</a>（约 5.6 MB），或在 <a href="https://github.com/bloodkilory/type-left/releases/latest">GitHub Releases</a> 查看发布说明。</li>
+            <li>双击打开 DMG，将 <strong>Type Left.app</strong> 拖入 <strong>应用程序（Applications）</strong> 文件夹。</li>
+            <li>如果你想从源码自己编译：需安装 Xcode 26+（用到 Swift 6.2 默认主线程隔离）和 <a href="https://github.com/yonaskolb/XcodeGen">XcodeGen</a>，然后运行 <code>xcodegen generate</code> 或 <code>Tools/make_dist.sh</code>。</li>
+          </ol>
+
+          <div class="note-banner squircle-badge">
+            <strong>首次打开说明：</strong>v0.1.0 已使用 Apple Developer ID 证书签名，暂未经过 Apple 公证。如系统弹出“无法验证开发者”，前往「系统设置 → 隐私与安全性」点击「仍要打开」即可正常使用。
+          </div>
+
+          <div class="code-box squircle-badge">
+            shasum -a 256 ~/Downloads/Type-Left-0.1.0-universal.dmg<br>
+            # bb78c457335169d442684356a63ee426dd162569ad208376f351ea9592ebc418
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="section-kicker">FAQ</div>
+        <h2>常见问题</h2>
+        <div class="faq-list">
+          <details class="faq-item squircle-card" open>
+            <summary>书稿保存在哪里？换电脑或想用其他编辑器打开怎么办？</summary>
+            <p>所有书稿都存在本地 <code>~/Library/Application Support/TypeLeft</code>，每章是一个独立的纯文本文件，章节顺序存在书籍目录的 <code>book.json</code> 里。菜单「文件 → 在 Finder 中显示书稿」可直接打开文件夹，随时备份或用其他编辑器查看；也能一键导出单章或全书。</p>
+          </details>
+          <details class="faq-item squircle-card">
+            <summary>为什么界面里没有光标？怎么改前面写过的字？</summary>
+            <p>Type Left 想还原“一行一行往纸上落字”的节奏，所以用金属导字板替代了闪烁光标。需要回到前面修改时，直接点击对应位置或用方向键移动，导字板和台灯会跟着滑过去。</p>
+          </details>
+          <details class="faq-item squircle-card">
+            <summary>打开现有 txt 文件会弄坏原文件吗？</summary>
+            <p>不会。应用会把内容读入自己的书稿目录，自动识别 UTF-8、GBK/GB18030、UTF-16、Big5 等编码，按“第X章”“楔子”这类标题拆章并整理段落和标点，原文件保持原样。</p>
+          </details>
+          <details class="faq-item squircle-card">
+            <summary>灯头材质、挂饰和纸张贴图是怎么做的？</summary>
+            <p>灯头材质、挂饰、滑轨、导字板与纸张纹理原图放在仓库 <code>Art/flow</code>，处理成应用贴图的 Swift 脚本在 <code>Tools/</code> 中，提示词模板写在各脚本文件头里，灯光与纸面明暗由代码实时绘制。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Type Left · GNU GPL-3.0 开源软件 · 纯本地、无账号、无遥测</span>
+      <span>
+        <a href="https://github.com/bloodkilory/type-left">GitHub</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/bloodkilory/type-left/releases/latest">Releases</a>
+        &nbsp;·&nbsp;
+        <a href="en/" hreflang="en">English</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>

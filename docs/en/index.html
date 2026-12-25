@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Type Left — Open-Source Typewriter-Style Novel Writing App for macOS</title>
+  <meta name="description" content="Type Left is a free, open-source (GPL-3.0) typewriter-style novel writing app for macOS. No blinking cursor — a physical type guide strikes ink onto curled paper while a desk lamp follows you at night. 13 lamp-head materials, 4 swinging charms, 5 paper tones, autosave, and .txt chapter splitting.">
+  <meta name="robots" content="index,follow">
+  <meta name="theme-color" content="#161618">
+
+  <link rel="canonical" href="https://bloodkilory.github.io/type-left/en/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://bloodkilory.github.io/type-left/">
+  <link rel="alternate" hreflang="en" href="https://bloodkilory.github.io/type-left/en/">
+  <link rel="alternate" hreflang="x-default" href="https://bloodkilory.github.io/type-left/en/">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <link rel="apple-touch-icon" href="../assets/icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Type Left">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="Type Left — Typewriter-Style Writing App for macOS">
+  <meta property="og:description" content="No cursor. Just a type guide striking ink onto curled paper and a desk lamp that follows you across the page at night. Free &amp; GPL-3.0 open source.">
+  <meta property="og:url" content="https://bloodkilory.github.io/type-left/en/">
+  <meta property="og:image" content="https://bloodkilory.github.io/type-left/assets/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Type Left open-source typewriter-style macOS novel writing app preview">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Type Left — Typewriter-Style Writing App for macOS">
+  <meta name="twitter:description" content="No blinking cursor — a moving lamp follows your type guide across curled paper. 13 materials, 4 charms, 5 papers. Free &amp; open source.">
+  <meta name="twitter:image" content="https://bloodkilory.github.io/type-left/assets/og-preview.png">
+
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Type Left",
+        "alternateName": "Type Left for macOS",
+        "url": "https://bloodkilory.github.io/type-left/en/",
+        "downloadUrl": "https://github.com/bloodkilory/type-left/releases/download/v0.1.0/Type-Left-0.1.0-universal.dmg",
+        "softwareVersion": "0.1.0",
+        "fileSize": "5.6 MB",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "macOS 15.0 or later (Apple Silicon & Intel Universal)",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "image": "https://bloodkilory.github.io/type-left/assets/og-preview.png",
+        "description": "Free, open-source (GPL-3.0) typewriter-style novel writing app for macOS with a moving desk lamp, curled paper, 13 lamp-head materials, swinging charms, and plain-text local storage.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "bloodkilory",
+          "url": "https://github.com/bloodkilory"
+        },
+        "featureList": [
+          "Cursorless typewriter interaction where the type guide strikes characters onto paper that curls around the platen",
+          "Night-mode desk lamp that follows the type guide with adjustable brightness, spread, and reach",
+          "13 lamp-head materials, 4 physics-swinging charms, and 5 paper tones",
+          "Local plain-text books and chapters with autosave and daily pre-edit snapshots",
+          "Open or drag .txt files with automatic encoding detection (UTF-8, GB18030, UTF-16, Big5) and chapter splitting",
+          "Synthesized mechanical key, space-bar, and carriage-return sounds with English and Simplified Chinese UI"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Where are my manuscripts stored?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Everything is stored locally as plain text in ~/Library/Application Support/TypeLeft, with each book's chapter list in book.json. Open the folder anytime via File › Show Manuscripts in Finder, or export individual chapters or full books as .txt."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will macOS Gatekeeper warn on first launch?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "v0.1.0 is signed with an Apple Developer ID certificate but is not yet Apple-notarized. If macOS warns on first launch, allow it once in System Settings › Privacy & Security › Open Anyway."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does opening a .txt file modify the original?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Imported files are copied into your Type Left library, with encoding detection (UTF-8, GBK/GB18030, UTF-16, Big5), paragraph cleanup, and chapter splitting. The original file is untouched."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Type Left support Apple Silicon and Intel Macs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Type-Left-0.1.0-universal.dmg ships a native Universal binary (arm64 and x86_64) for macOS 15.0 or later."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <img src="../assets/icon.png" alt="Type Left icon">
+        <span>Type Left</span>
+        <span class="brand-ver squircle-badge">v0.1.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#workbench">Try Materials</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#features">Features</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#install">Download</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/bloodkilory/type-left">GitHub</a>
+        <a class="lang-switch squircle-badge" href="../" hreflang="zh-Hans">中文</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="border-top: none;">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow squircle-badge">
+            <span class="eyebrow-dot circle-el"></span>
+            <span>Native Swift · GPL-3.0 Open Source</span>
+          </div>
+          <h1>No cursor.<br>Just ink and a lamp.</h1>
+          <p class="hero-desc">
+            Type Left is a typewriter-style writing app for macOS, built for novels and long drafts. A physical type guide marks where you are: each key strikes the letter onto paper that curls around a platen, and at night a desk lamp moves with you across the page.
+          </p>
+          <div class="cta-row">
+            <a class="btn-primary squircle-button" href="https://github.com/bloodkilory/type-left/releases/download/v0.1.0/Type-Left-0.1.0-universal.dmg">
+              Download v0.1.0 (.dmg)
+            </a>
+            <a class="btn-secondary squircle-button" href="https://github.com/bloodkilory/type-left">
+              View Source
+            </a>
+          </div>
+          <div class="spec-strip">
+            <span>macOS 15+</span>
+            <span>Apple Silicon &amp; Intel</span>
+            <span>5.6 MB</span>
+            <span>Plain-text local files</span>
+          </div>
+        </div>
+
+        <div class="hero-stage squircle-panel">
+          <img src="../screenshot-en-1.jpg" alt="Type Left night mode screenshot showing the cinnabar lacquer lamp head, tassel charm, and warm lamp beam on curled paper">
+          <div class="stage-caption">
+            <span>Night mode · Cinnabar Lacquer + Tassel</span>
+            <span>Green LED = Saved</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workbench">
+      <div class="container">
+        <div class="section-kicker">Interactive Preview</div>
+        <h2>Mix lamp heads, charms &amp; paper tones</h2>
+        <p class="section-lead">
+          Rendered with the actual textures shipped inside Type Left. Pick any material, charm, or sheet color — and toggle Night / Day mode to see how the desk feels. In the native app, the charm swings physically as you type and roll the page.
+        </p>
+
+        <div class="workbench">
+          <div class="wb-stage squircle-panel" id="wb-stage" data-mode="night" data-asset-base="../assets/heads/">
+            <div class="wb-mode-bar">
+              <button type="button" class="wb-mode-btn squircle-badge active" data-mode="night" aria-pressed="true">Night</button>
+              <button type="button" class="wb-mode-btn squircle-badge" data-mode="day" aria-pressed="false">Day</button>
+            </div>
+
+            <div class="wb-sheet" id="wb-sheet" style="--paper-day: #e7e0ce;">
+              <div class="wb-curl-shade"></div>
+              <div class="wb-paper-text">
+                <div class="wb-chapter">Chapter 1</div>
+                <p>The rain came down after midnight. She rolled yesterday's unfinished page back into the typewriter.</p>
+                <p>"Where was I?" she asked herself.</p>
+              </div>
+              <div class="wb-night-mask"></div>
+            </div>
+
+            <div class="wb-carriage">
+              <div class="wb-lamp-cone"></div>
+              <img class="wb-tbar" src="../assets/heads/tbar.png" alt="Type guide">
+              <img class="wb-rail" src="../assets/heads/rail.png" alt="Metal carriage rail">
+              <div class="wb-head-wrap">
+                <img class="wb-head-img" id="wb-head-img" src="../assets/heads/head_lacquer.png" alt="Cinnabar Lacquer lamp head">
+                <div class="wb-head-ink" id="wb-head-ink" hidden></div>
+                <div class="wb-leds" aria-hidden="true">
+                  <span class="wb-led saved circle-el"></span>
+                  <span class="wb-led mode circle-el"></span>
+                </div>
+              </div>
+              <img class="wb-charm" id="wb-charm" src="../assets/heads/charm_tassel.png" alt="Tassel charm">
+            </div>
+          </div>
+
+          <div class="wb-controls squircle-panel">
+            <div>
+              <div class="wb-group-head">
+                <span class="wb-group-title">Lamp Head (13)</span>
+                <span class="wb-group-value" id="wb-mat-label">Cinnabar Lacquer</span>
+              </div>
+              <div class="mat-grid">
+                <button type="button" class="mat-btn squircle-button" data-mat="ink" data-name="Ink Black" aria-pressed="false"><span class="mat-ink-swatch"></span><span>Ink</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="celadon" data-name="Celadon" aria-pressed="false"><img src="../assets/heads/head_celadon.png" alt="Celadon"><span>Celadon</span></button>
+                <button type="button" class="mat-btn squircle-button active" data-mat="lacquer" data-name="Cinnabar Lacquer" aria-pressed="true"><img src="../assets/heads/head_lacquer.png" alt="Cinnabar Lacquer"><span>Lacquer</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="porcelain" data-name="Blue and White" aria-pressed="false"><img src="../assets/heads/head_porcelain.png" alt="Blue and White"><span>Porcelain</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="walnut" data-name="Walnut" aria-pressed="false"><img src="../assets/heads/head_walnut.png" alt="Walnut"><span>Walnut</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="brass" data-name="Brass" aria-pressed="false"><img src="../assets/heads/head_brass.png" alt="Brass"><span>Brass</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="bamboo" data-name="Woven Bamboo" aria-pressed="false"><img src="../assets/heads/head_bamboo.png" alt="Woven Bamboo"><span>Bamboo</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="moonwhite" data-name="Moon White" aria-pressed="false"><img src="../assets/heads/head_moonwhite.png" alt="Moon White"><span>Moon White</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="micarta" data-name="Westinghouse Micarta" aria-pressed="false"><img src="../assets/heads/head_micarta.png" alt="Westinghouse Micarta"><span>Micarta</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="ultem" data-name="PEI (Ultem)" aria-pressed="false"><img src="../assets/heads/head_ultem.png" alt="PEI"><span>PEI</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="zircuti" data-name="Zircuti" aria-pressed="false"><img src="../assets/heads/head_zircuti.png" alt="Zircuti"><span>Zircuti</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="timascus" data-name="Timascus" aria-pressed="false"><img src="../assets/heads/head_timascus.png" alt="Timascus"><span>Timascus</span></button>
+                <button type="button" class="mat-btn squircle-button" data-mat="superconductor" data-name="Superconductor" aria-pressed="false"><img src="../assets/heads/head_superconductor.png" alt="Superconductor"><span>SC</span></button>
+              </div>
+            </div>
+
+            <div>
+              <div class="wb-group-head">
+                <span class="wb-group-title">Charm (4 + None)</span>
+                <span class="wb-group-value" id="wb-charm-label">Tassel</span>
+              </div>
+              <div class="charm-row">
+                <button type="button" class="charm-btn squircle-button" data-charm="none" data-name="None" aria-pressed="false"><span>None</span></button>
+                <button type="button" class="charm-btn squircle-button active" data-charm="tassel" data-name="Tassel" aria-pressed="true"><img src="../assets/heads/charm_tassel.png" alt="Tassel"></button>
+                <button type="button" class="charm-btn squircle-button" data-charm="bell" data-name="Bell" aria-pressed="false"><img src="../assets/heads/charm_bell.png" alt="Bell"></button>
+                <button type="button" class="charm-btn squircle-button" data-charm="ginkgo" data-name="Ginkgo Leaf" aria-pressed="false"><img src="../assets/heads/charm_ginkgo.png" alt="Ginkgo Leaf"></button>
+                <button type="button" class="charm-btn squircle-button" data-charm="moon" data-name="Crescent Moon" aria-pressed="false"><img src="../assets/heads/charm_moon.png" alt="Crescent Moon"></button>
+              </div>
+            </div>
+
+            <div>
+              <div class="wb-group-head">
+                <span class="wb-group-title">Paper Tone (5)</span>
+                <span class="wb-group-value" id="wb-paper-label">Cream</span>
+              </div>
+              <div class="paper-row">
+                <button type="button" class="paper-btn circle-el active" data-color="#e7e0ce" data-name="Cream" aria-label="Cream" aria-pressed="true"><span class="paper-dot circle-el" style="background:#e7e0ce;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#e3e3df" data-name="White" aria-label="White" aria-pressed="false"><span class="paper-dot circle-el" style="background:#e3e3df;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#d5e1cb" data-name="Pea Green" aria-label="Pea Green" aria-pressed="false"><span class="paper-dot circle-el" style="background:#d5e1cb;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#ebd6d1" data-name="Lotus Pink" aria-label="Lotus Pink" aria-pressed="false"><span class="paper-dot circle-el" style="background:#ebd6d1;"></span></button>
+                <button type="button" class="paper-btn circle-el" data-color="#ceb692" data-name="Kraft" aria-label="Kraft" aria-pressed="false"><span class="paper-dot circle-el" style="background:#ceb692;"></span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <div class="container">
+        <div class="section-kicker">Real Screenshots</div>
+        <h2>Night &amp; day on macOS</h2>
+        <p class="section-lead">
+          Captured directly from the native macOS app. At night the beam lights only the line you're writing; in the day the whole sheet sits in soft daylight, with bottom controls fading away as you type.
+        </p>
+
+        <div class="showcase-grid">
+          <article class="showcase-card squircle-card">
+            <a class="showcase-shot" href="../screenshot-en-1.jpg">
+              <img src="../screenshot-en-1.jpg" alt="Type Left night mode English UI">
+            </a>
+            <div class="showcase-meta">
+              <div class="showcase-tag">NIGHT MODE · ENGLISH</div>
+              <h3>A desk lamp that follows the guide</h3>
+              <p>Dial brightness, spread, and reach to match your room. The quiet word count sits in the corner, and the green LED confirms every save.</p>
+            </div>
+          </article>
+
+          <article class="showcase-card squircle-card">
+            <a class="showcase-shot" href="../screenshot-en-2.jpg">
+              <img src="../screenshot-en-2.jpg" alt="Type Left day mode with the Appearance panel">
+            </a>
+            <div class="showcase-meta">
+              <div class="showcase-tag">DAY MODE · APPEARANCE PANEL</div>
+              <h3>Daylight paper &amp; tactile materials</h3>
+              <p>Full-sheet daylight illumination paired with the side Appearance panel for switching 13 lamp heads, 4 charms, and 5 paper tones.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-kicker">Features</div>
+        <h2>Quiet by design, built for long drafts</h2>
+        <p class="section-lead">
+          No cloud accounts, no AI sidebars, no distracting toolbars — just the essentials for sitting down and finishing a chapter.
+        </p>
+
+        <div class="features-grid">
+          <div class="feature-card squircle-card">
+            <div class="feature-index">01</div>
+            <h3>Cursorless type guide</h3>
+            <p>Each key makes the guide strike upward and print the character before stepping forward. Full lines advance and curl naturally behind the platen.</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">02</div>
+            <h3>Adjustable lamp &amp; day mode</h3>
+            <p>Tune brightness, spread, and reach at night, or switch to an evenly lit sheet in daylight. Bottom controls fade out automatically while typing.</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">03</div>
+            <h3>Books &amp; chapters library</h3>
+            <p>Create, rename, drag-to-reorder, and delete books and chapters. Counts Chinese characters and English words live, and exports plain text anytime.</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">04</div>
+            <h3>Safe local autosave</h3>
+            <p>Saves ~1 second after you pause and every 8 seconds during continuous typing, plus on chapter switch and quit. Keeps one pre-edit snapshot per chapter each day.</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">05</div>
+            <h3>Smart .txt import</h3>
+            <p>Open via ⌘O, drag into the window, or Finder › Open With. Detects UTF-8, GBK/GB18030, UTF-16, and Big5, tidies paragraphs, and splits chapters automatically.</p>
+          </div>
+          <div class="feature-card squircle-card">
+            <div class="feature-index">06</div>
+            <h3>Synthesized sounds &amp; bilingual UI</h3>
+            <p>Procedural key, space-bar, and carriage-return sounds that you can toggle from the Writing menu. Full English and Simplified Chinese interfaces.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shortcuts">
+      <div class="container">
+        <div class="section-kicker">Shortcuts &amp; Storage</div>
+        <h2>Keyboard shortcuts &amp; plain-text storage</h2>
+        <p class="section-lead">
+          Your books live in <code>~/Library/Application Support/TypeLeft</code> as plain-text chapter files plus a simple <code>book.json</code>. Open it anytime via File › Show Manuscripts in Finder.
+        </p>
+
+        <div class="shortcuts-grid">
+          <div class="table-wrap squircle-card">
+            <table>
+              <thead>
+                <tr><th>Shortcut</th><th>Files &amp; Library</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><kbd>⌘N</kbd></td><td>New chapter</td></tr>
+                <tr><td><kbd>⇧⌘N</kbd></td><td>New book</td></tr>
+                <tr><td><kbd>⌘O</kbd></td><td>Open text file (.txt with chapter splitting)</td></tr>
+                <tr><td><kbd>⇧⌘E</kbd></td><td>Export whole book as plain text</td></tr>
+                <tr><td><kbd>⌃⌘S</kbd></td><td>Toggle contents sidebar</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap squircle-card">
+            <table>
+              <thead>
+                <tr><th>Shortcut</th><th>Writing &amp; View</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><kbd>⌥⌘↑</kbd> / <kbd>↓</kbd></td><td>Previous / next chapter</td></tr>
+                <tr><td><kbd>⌘L</kbd></td><td>Toggle night / day mode</td></tr>
+                <tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>Increase / decrease font size (14–32 pt)</td></tr>
+                <tr><td><kbd>⌘0</kbd></td><td>Reset font size</td></tr>
+                <tr><td>Writing menu</td><td>Sound toggle, indent, fonts, materials &amp; charms</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="section-kicker">Download</div>
+        <h2>Install Type Left</h2>
+        <p class="section-lead">Requires macOS 15.0 or later. Universal binary for Apple Silicon and Intel Macs.</p>
+
+        <div class="install-box squircle-panel">
+          <ol class="install-steps">
+            <li>Download <a href="https://github.com/bloodkilory/type-left/releases/download/v0.1.0/Type-Left-0.1.0-universal.dmg">Type-Left-0.1.0-universal.dmg</a> (~5.6 MB) or browse <a href="https://github.com/bloodkilory/type-left/releases/latest">GitHub Releases</a>.</li>
+            <li>Open the DMG and drag <strong>Type Left.app</strong> into <strong>Applications</strong>.</li>
+            <li>Prefer building from source? You'll need Xcode 26+ (Swift 6.2 default main-actor isolation) and <a href="https://github.com/yonaskolb/XcodeGen">XcodeGen</a>, then run <code>xcodegen generate</code> or <code>Tools/make_dist.sh</code>.</li>
+          </ol>
+
+          <div class="note-banner squircle-badge">
+            <strong>First launch note:</strong> v0.1.0 is signed with an Apple Developer ID certificate, not yet Apple-notarized. If macOS warns on first launch, allow it once in <strong>System Settings › Privacy &amp; Security › Open Anyway</strong>.
+          </div>
+
+          <div class="code-box squircle-badge">
+            shasum -a 256 ~/Downloads/Type-Left-0.1.0-universal.dmg<br>
+            # bb78c457335169d442684356a63ee426dd162569ad208376f351ea9592ebc418
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="section-kicker">FAQ</div>
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details class="faq-item squircle-card" open>
+            <summary>Where are my manuscripts stored?</summary>
+            <p>Inside <code>~/Library/Application Support/TypeLeft</code>. Every chapter is a plain-text file and each book's chapter list lives in <code>book.json</code>. Use File › Show Manuscripts in Finder to open, back up, or edit them with any other tool.</p>
+          </details>
+          <details class="faq-item squircle-card">
+            <summary>Why is there no blinking cursor?</summary>
+            <p>Type Left uses a mechanical type guide instead of a blinking caret to preserve the rhythm of typing onto paper. Click anywhere or use the arrow keys to move back and revise — the guide and lamp slide right along with you.</p>
+          </details>
+          <details class="faq-item squircle-card">
+            <summary>Does importing a .txt file alter the original?</summary>
+            <p>Never. The app copies text into your local library, detects encoding (UTF-8, GBK/GB18030, UTF-16, Big5), tidies paragraphs and punctuation, and splits chapters at headings while leaving the source file untouched.</p>
+          </details>
+          <details class="faq-item squircle-card">
+            <summary>How are the material, charm, and paper textures made?</summary>
+            <p>Source textures live in <code>Art/flow</code> and are processed by Swift scripts in <code>Tools/</code> (with prompt templates documented at the top of each script). Lighting, paper shading, and UI chrome are drawn in code.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Type Left · GNU GPL-3.0 · Local-first, no accounts, no telemetry</span>
+      <span>
+        <a href="https://github.com/bloodkilory/type-left">GitHub</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/bloodkilory/type-left/releases/latest">Releases</a>
+        &nbsp;·&nbsp;
+        <a href="../" hreflang="zh-Hans">中文</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>
