@@ -5,6 +5,7 @@
   var assetBase = stage.getAttribute("data-asset-base") || "assets/heads/";
   var headImg = document.getElementById("wb-head-img");
   var headInk = document.getElementById("wb-head-ink");
+  var charmRig = document.getElementById("wb-charm-rig");
   var charmImg = document.getElementById("wb-charm");
   var sheet = document.getElementById("wb-sheet");
 
@@ -20,7 +21,7 @@
   }
 
   function swingCharm() {
-    if (!charmImg || charmImg.hidden) return;
+    if (!charmImg || !charmRig || charmRig.hidden) return;
     charmImg.classList.remove("swing");
     void charmImg.offsetWidth;
     charmImg.classList.add("swing");
@@ -52,11 +53,11 @@
       setActive(".charm-btn", btn);
       if (charmLabel) charmLabel.textContent = name;
       if (id === "none") {
-        charmImg.hidden = true;
+        charmRig.hidden = true;
       } else {
         charmImg.src = assetBase + "charm_" + id + ".png";
         charmImg.alt = name;
-        charmImg.hidden = false;
+        charmRig.hidden = false;
         swingCharm();
       }
     });

@@ -374,14 +374,14 @@ h2 {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 22px 28px 66px;
+  padding: 26px 28px 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .wb-sheet {
   position: relative;
   width: min(440px, 88%);
-  height: 364px;
+  height: 426px;
   margin: 0 auto;
   overflow: hidden;
   background-color: var(--paper-day, #e7e0ce);
@@ -451,32 +451,84 @@ h2 {
 }
 
 .wb-carriage {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
   z-index: 6;
-  width: min(560px, 100%);
-  margin: -116px auto 0;
-  height: 120px;
+  width: min(550px, calc(100% - 36px));
+  height: 92px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.wb-rail {
+.wb-rail-bar {
+  position: relative;
   width: 100%;
-  height: auto;
-  display: block;
-  user-select: none;
-  pointer-events: none;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+  height: 15px;
+  background: linear-gradient(
+    180deg,
+    #3d3c3a 0%,
+    #9f9b93 16%,
+    #c6c2ba 24%,
+    #575450 38%,
+    #252423 62%,
+    #161515 84%,
+    #32302d 94%,
+    #121111 100%
+  );
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.65);
+  box-shadow: 0 7px 14px rgba(0, 0, 0, 0.56);
+}
+
+.wb-stage[data-mode="day"] .wb-rail-bar {
+  background: linear-gradient(
+    180deg,
+    #5a5855 0%,
+    #c6c3bc 16%,
+    #eae7e0 24%,
+    #77746e 38%,
+    #383634 62%,
+    #222120 84%,
+    #45433f 94%,
+    #1a1919 100%
+  );
+}
+
+.wb-knob {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 17px;
+  height: 30px;
+  border-radius: 3px;
+  background-color: #161516;
+  background-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(255, 255, 255, 0.14) 18%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.72) 100%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.7) 0 1px, transparent 1px 4px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.58), inset 1px 0 0 rgba(255, 255, 255, 0.09), inset -1px 0 0 rgba(255, 255, 255, 0.06);
+  z-index: 3;
+}
+
+.wb-knob.left {
+  left: -4px;
+}
+
+.wb-knob.right {
+  right: -4px;
 }
 
 .wb-lamp-cone {
   position: absolute;
   left: 50%;
-  bottom: 72px;
+  bottom: 58px;
   transform: translateX(-50%);
   width: 440px;
-  height: 240px;
+  height: 245px;
   clip-path: polygon(42% 100%, 58% 100%, 96% 0%, 4% 0%);
   background: radial-gradient(ellipse 56% 96% at 50% 100%, rgba(255, 240, 200, 0.72) 0%, rgba(245, 204, 132, 0.34) 48%, rgba(245, 200, 120, 0.06) 76%, transparent 94%);
   mix-blend-mode: soft-light;
@@ -493,13 +545,66 @@ h2 {
 .wb-tbar {
   position: absolute;
   left: 50%;
-  bottom: 81px;
+  bottom: 66px;
   transform: translateX(-50%);
-  width: 30px;
+  width: 28px;
   height: auto;
   z-index: 2;
   pointer-events: none;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.wb-head-strip {
+  position: absolute;
+  left: 50%;
+  top: -1px;
+  transform: translateX(-50%);
+  width: 26px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--accent-amber);
+  box-shadow: 0 0 8px rgba(245, 166, 49, 0.9);
+  transition: opacity 0.25s ease;
+}
+
+.wb-stage[data-mode="day"] .wb-head-strip {
+  opacity: 0.25;
+  box-shadow: none;
+}
+
+.wb-charm-rig {
+  position: absolute;
+  left: 16%;
+  top: 50%;
+  transform: translate(-50%, -11px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.wb-charm-rig[hidden] {
+  display: none;
+}
+
+.wb-bail {
+  width: 8px;
+  height: 30px;
+  border: 2px solid #c9a65d;
+  border-radius: 50%;
+  corner-shape: round;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 240, 195, 0.45);
+  background: transparent;
+}
+
+.wb-charm {
+  height: 84px;
+  width: auto;
+  margin-top: -6px;
+  transform-origin: 50% 4%;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.45));
 }
 
 .wb-head-wrap {
@@ -564,19 +669,6 @@ h2 {
 .wb-stage[data-mode="day"] .wb-led.mode {
   background: #4e463a;
   box-shadow: none;
-}
-
-.wb-charm {
-  position: absolute;
-  left: 16%;
-  top: 47%;
-  height: 92px;
-  width: auto;
-  transform-origin: 50% 6%;
-  z-index: 5;
-  pointer-events: none;
-  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.45));
-  transition: opacity 0.25s ease;
 }
 
 .wb-charm.swing {
