@@ -135,6 +135,8 @@ No. The app reads the content into its own manuscript folder, handles encoding d
 
 Need to move drafts, screenshots, or folders between macOS, Windows, iOS, and Android without signing into a cloud service? Take a look at **[Pullet](https://getpullet.com/en/?ref=gh_typeleft)** — zero-account LAN messaging, file transfer, desktop clipboard sync, and mobile Claude Code/Codex approvals (free forever on LAN).
 
+Follow release notes, demos, and dev clips on [Bluesky](https://bsky.app/profile/miravalebuilds.bsky.social) and [YouTube](https://www.youtube.com/@miravalebuilds).
+
 ## License
 
 [GNU General Public License v3.0](LICENSE)

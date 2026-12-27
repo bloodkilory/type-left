@@ -138,6 +138,8 @@ xcodebuild -project TypeLeft.xcodeproj -scheme TypeLeft -destination 'platform=m
 
 写完稿件或拍完参考图，不想经过聊天软件或网盘在 Mac、Windows 和手机之间倒腾？可以试试 **[Pullet](https://getpullet.com/zh-hans/?ref=gh_typeleft)**：免注册、本地加密的四端局域网消息与文件直传工具，局域网基础功能永久免费无广告。
 
+更新动态与演示短片：[Bluesky](https://bsky.app/profile/miravalebuilds.bsky.social) · [YouTube](https://www.youtube.com/@miravalebuilds)
+
 ## 许可证
 
 [GNU General Public License v3.0](LICENSE)
